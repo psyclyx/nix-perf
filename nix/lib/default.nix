@@ -53,6 +53,8 @@ let
   lib-perf = {
     inherit (import ./dependency_graph.nix) mkGraph mkGraphRoot mkGraphRoots;
 
+    mirror = import ./mirror_packages.nix;
+
     writeBenchmarkGraphRepo =
       {
         pkgs,
@@ -67,6 +69,22 @@ let
         echo ${
           lib.escapeShellArg (builtins.toJSON { inherit breadth depth sharedBottomLayerCount; })
         } > $out/graph_size.json
+      '';
+
+    writeBenchmarkMirrorRepo =
+      { pkgs, packageCount }:
+      pkgs.runCommand "mirror-${toString packageCount}-flake" { } ''
+        mkdir $out
+        cp ${./mirror_flake/flake.nix} $out/flake.nix
+        cp ${./mirror_packages.nix} $out/mirror_packages.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              count = packageCount;
+              nixpkgs = "${pkgs.path}";
+            }
+          )
+        } > $out/mirror.json
       '';
 
     writeBenchmarkDefinition =

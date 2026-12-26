@@ -37,6 +37,7 @@ let
     };
     documentation.enable = false;
     networking.firewall.enable = false;
+    system.extraDependencies = test.storePaths;
     nix = {
       enable = true;
       settings = {

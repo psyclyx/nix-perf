@@ -73,6 +73,12 @@ in
       description = "Directory with a flake.nix that the machine client serves as a git repository.";
     };
 
+    storePaths = mkOption {
+      type = types.listOf types.package;
+      default = [ ];
+      description = "Store paths, with their closures, that every virtual machine has before the measurement. A test that builds real packages puts their build inputs here: the virtual machines have no substituters.";
+    };
+
     repositoryCount = positiveOption 1 "Number of git repositories with this flake. Each repository has its own name (flake1, flake2 and so on) and its own input.";
 
     possibleInputs = mkOption {

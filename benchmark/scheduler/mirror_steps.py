@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+
+def count_built_outputs() -> int:
+    mirror_packages = r"/-mirror-[0-9]+-[a-z0-9_-]+$/p"
+    for builder in running_vms_for_machine_name("builder"):
+        builder.succeed(f"nix path-info --all | sed -nE '{mirror_packages}' > /tmp/shared/{builder.name}-packages")
+    # Builders copy packages from each other, so each package counts only once.
+    return int(client.succeed("sort --unique /tmp/shared/*-packages | wc --lines"))
+
+
+def count_packages_to_build() -> int:
+    mirror = json.loads(client.succeed(f"cat {REPOSITORIES_DIRECTORY}/{REPOSITORY_NAMES[0]}/mirror.json"))
+    return len(REPOSITORY_NAMES) * int(mirror["count"])
+
+
+def prepare(selected_input: str) -> None:
+    wait_for_ci_and_builder()
+    queue_all_builds()
+    assert count_built_outputs() == 0, "The builders have packages of this test before the measurement."
+
+
+def measure(selected_input: str) -> None:
+    with save_elapsed_seconds("seconds_total"):
+        build_evaluated_flakes()
+
+
+def check(selected_input: str) -> None:
+    expected = count_packages_to_build()
+    built = count_built_outputs()
+    assert built == expected, f"Expected {expected} mirror packages on the builders, but found {built}."
