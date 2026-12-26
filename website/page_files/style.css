@@ -81,8 +81,10 @@ select { margin-left: 0.5rem; max-width: 100%; }
 
 .comparison { margin: 0; font-size: 1.1rem; font-weight: 550; }
 .check { position: relative; margin: 0.25rem 0 1.25rem; padding-left: 1.4rem; color: var(--quiet); }
-.check::before { content: "✓"; position: absolute; left: 0; font-weight: 700; color: light-dark(#007a14, #35c94b); }
-.failed::before { content: "✕"; color: light-dark(#c42a2b, #ff8283); }
+.check::before { content: "✓"; position: absolute; left: 0; font-weight: 700; }
+.check::before, .supported { color: light-dark(#007a14, #35c94b); }
+.failed::before { content: "✕"; }
+.failed::before, .unsupported { color: light-dark(#c42a2b, #ff8283); }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -90,6 +92,11 @@ th, td { text-align: left; padding: 0.6rem 1.5rem 0.6rem 0; border-bottom: 1px s
 tbody tr:last-child td { border-bottom: 0; }
 th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .number { text-align: right; }
+.features { margin-top: 1.75rem; }
+.features tbody th { color: var(--text); font-size: 1rem; }
+.features :is(th, td):not(:first-child) { text-align: center; padding-right: 0; }
+.supported, .partly-supported, .unsupported { font-weight: 700; }
+.partly-supported { color: light-dark(#8a6100, #f2c744); }
 :is(th, td):last-child { padding-right: 0; }
 
 pre { background: var(--band); padding: 0.85rem 1rem; margin: 0.75rem 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; border-radius: 0.5rem; }

@@ -3,6 +3,7 @@
 
 from collections.abc import Collection, Sequence
 from pathlib import Path
+from typing import Any
 
 from agent.result_folders import LoadedRun, RunDescription
 from website.comparison_page_json import SOURCE_LABELS, run_to_page_json
@@ -18,6 +19,39 @@ def repeat_run_command(run: RunDescription) -> str | None:
     return f"nix run {source} -- --size {run.size} --random-value {run.random_value}"
 
 
+def feature_support_table_rows(run: LoadedRun) -> list[dict[str, Any]]:
+    benchmark = run.benchmark
+    duplicate = benchmark.duplicate_labels
+    checked = {
+        tool: [
+            item
+            for item in run.measurements
+            if item.failure is None and tool == (duplicate.tool if item.tool == duplicate.duplicate else item.tool)
+        ]
+        for tool in sorted(benchmark.tools)
+    }
+    return [
+        {
+            "label": label,
+            "tools": {
+                tool: {
+                    "checked": bool(results),
+                    "error": next(filter(None, (item.feature_errors[name] for item in results)), None),
+                    "partial_reason": next(
+                        filter(None, (item.feature_partial_reasons.get(name) for item in results)), None
+                    ),
+                    "results_differ": len(
+                        {(item.feature_errors[name] is None, name in item.feature_partial_reasons) for item in results}
+                    )
+                    > 1,
+                }
+                for tool, results in checked.items()
+            },
+        }
+        for name, label in benchmark.features.items()
+    ]
+
+
 def write_run_html_report(
     run: LoadedRun,
     output: Path,
@@ -30,6 +64,7 @@ def write_run_html_report(
 ) -> None:
     benchmark = run.benchmark
     measurements = [measurement for measurement in run.measurements if measurement.tool in benchmark.tools]
+    feature_rows = feature_support_table_rows(run)
     if site_root is None:
         copy_page_assets(output.parent)
     output.write_text(
@@ -42,6 +77,13 @@ def write_run_html_report(
             breadcrumbs=breadcrumbs,
             source_labels=SOURCE_LABELS,
             page_data=run_to_page_json(run, type_tools),
+            feature_rows=feature_rows,
+            feature_errors=[
+                (row["label"], tool, reason)
+                for row in feature_rows
+                for tool, result in row["tools"].items()
+                if (reason := result["error"] or result["partial_reason"])
+            ],
             failures=[measurement for measurement in run.measurements if measurement.failure is not None],
             measurement_count=len(measurements),
             size=benchmark.size_with_name(run.description.size),
