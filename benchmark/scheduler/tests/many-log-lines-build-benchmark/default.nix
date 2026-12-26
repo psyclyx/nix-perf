@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+{
+  pkgs,
+  lib,
+  lib-perf,
+  ...
+}:
+let
+  builderCount = 8;
+in
+{
+  name = "Build Log Test";
+  description = "8 packages print 400,000 log lines each at the same time. The result is the additional time compared to the same packages without output.";
+  steps = ./build_log_steps.py;
+  flake = lib-perf.writePrintAndDiscardJobFlakeRepo {
+    inherit pkgs;
+    packageCount = builderCount;
+    linesPerPackage = 400000;
+  };
+  repositoryNames = [
+    "printed-lines"
+    "discarded-lines"
+  ];
+  machines = {
+    server = {
+      cpuCores = 4;
+      memoryMiB = 16 * 1024;
+      diskMiB = 32 * 1024;
+    };
+    builder = {
+      machineCount = builderCount;
+      cpuCores = 2;
+      memoryMiB = 4 * 1024;
+      diskMiB = 16 * 1024;
+    };
+  };
+  possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  metrics = {
+    microseconds_per_log_line.unit = "µs/line";
+    server_cpu_microseconds_per_log_line.unit = "µs/line";
+  };
+  timeoutSeconds = 3600;
+  expectedMeasurementMinutes = 10;
+  knownLimits = [
+    "The results are the difference between two builds. The first one writes the lines to `/dev/null`, the second one prints them. Evaluation, scheduling and the loop that creates the lines take the same time in both."
+    "The first result covers everything that happens to a line: the Nix daemon on the builder, the transfer and the storage on the server. The second result is the processor time of the whole server, until the work that follows the build has ended."
+    "The time ends when the tool reports the build as finished. The test then checks that the server has every line."
+    "Each log has about 27 MB. This stays below the default limits of all tools, so the benchmark changes none of them. Gradient leaves out lines above 32 MiB per minute and Hydra stops a build above 64 MiB."
+    "The packages print their lines as fast as possible. Real builds print fewer lines per second, so their logs slow them down less."
+    "The tools decide which builder gets a package. Two packages on the same builder share its 2 CPU cores."
+    "Hydra compresses a finished log after the build. This is part of the second result, but not of the first one."
+    "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
+    "Hydra looks for free builders every second, not every 120 seconds. Every builder can build 32 packages at the same time. Gradient uses its scheduling policy `round-robin`, because its default policy limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has."
+    "All virtual machines run on the same computer. The results don't include the delays of a real network."
+  ];
+}

@@ -1,32 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-GRADIENT_URL = "http://server/api/v1"
-
-gradient_session: dict[str, str] = {}
 gradient_evaluations: list[str] = []
 
 
-def call_gradient(path: str, method: str = "GET", body: Any = None) -> Any:
-    headers = {"Authorization": f"Bearer {gradient_session['token']}"} if gradient_session else {}
-    return call_api_from_vm(GRADIENT_URL + path, method, body, headers)["message"]
-
-
 def wait_for_ci_and_builder() -> None:
-    server.wait_for_unit("gradient-server.service")
-    server.wait_for_open_port(80)
-    login = {"loginname": "admin", "password": "admin_password", "remember_me": True}
-    gradient_session["token"] = call_gradient("/auth/basic/login", "POST", login)
-    expected_workers = 1 + len(running_vms_for_machine_name("builder"))
-
-    def has_all_workers() -> bool:
-        workers = call_gradient("/projects/benchmark/workers")
-        return sum(bool(worker.get("live")) for worker in workers) == expected_workers
-
-    wait_for_condition(has_all_workers)
+    wait_for_connected_workers(1 + len(running_vms_for_machine_name("builder")))
 
 
-def queue_all_builds() -> None:
+def set_builder_builds_enabled(enabled: bool) -> None:
+    if enabled:
+        call_gradient("/admin/workers", "PATCH", {"draining": False})
+        return
     for worker in call_gradient("/admin/workers"):
         if worker.get("live") and worker["live"]["capabilities"]["build"]:
             call_gradient(f"/admin/workers/{worker['worker_id']}", "PATCH", {"draining": True})
@@ -36,18 +21,28 @@ def queue_all_builds() -> None:
         return all(worker["draining"] for worker in live if worker["capabilities"]["build"])
 
     wait_for_condition(has_drained_all_builders)
+
+
+def wait_for_all_evaluations(has_reached_status: Callable[[dict[str, Any]], bool]) -> None:
+    remaining = list(gradient_evaluations)
+
+    def have_all_reached_status() -> bool:
+        while remaining:
+            details = call_gradient(f"/evals/{remaining[0]}")
+            assert details["status"] not in ("Failed", "Aborted"), f"The Gradient evaluation failed: {details['error']}"
+            if not has_reached_status(details):
+                return False
+            remaining.pop(0)
+        return True
+
+    wait_for_condition(have_all_reached_status)
+
+
+def queue_all_builds() -> None:
     gradient_evaluations[:] = [
         call_gradient(f"/tasks/benchmark/{name}/evaluate", "POST", {})["id"] for name in REPOSITORY_NAMES
     ]
-
-    for evaluation in gradient_evaluations:
-
-        def has_evaluated(evaluation: str = evaluation) -> bool:
-            details = call_gradient(f"/evals/{evaluation}")
-            assert details["status"] not in ("Failed", "Aborted"), f"The Gradient evaluation failed: {details['error']}"
-            return details["phase_started_at"]["building"] is not None
-
-        wait_for_condition(has_evaluated)
+    wait_for_all_evaluations(lambda details: details["phase_started_at"]["building"] is not None)
 
     startable_builds_not_queued = (
         "SELECT count(*) FROM derivation_build WHERE blocking_deps = 0 AND NOT cache_available AND queued_at IS NULL"
@@ -57,16 +52,8 @@ def queue_all_builds() -> None:
 
 
 def build_evaluated_flakes() -> None:
-    call_gradient("/admin/workers", "PATCH", {"draining": False})
-
-    for evaluation in gradient_evaluations:
-
-        def finished_status(evaluation: str = evaluation) -> str | None:
-            status = call_gradient(f"/evals/{evaluation}")["status"]
-            return status if status in ("Completed", "Failed", "Aborted") else None
-
-        status = wait_for_condition(finished_status)
-        assert status == "Completed", f"The Gradient evaluation ended with the status {status}"
+    set_builder_builds_enabled(True)
+    wait_for_all_evaluations(lambda details: details["status"] == "Completed")
 
 
 def count_successful_builds() -> int:
@@ -76,3 +63,27 @@ def count_successful_builds() -> int:
         for build in call_gradient(f"/evals/{evaluation}/builds")["builds"]
     ]
     return sum(build["status"] == "Completed" for build in builds)
+
+
+def enable_local_builds_and_wait_for_ci() -> None:
+    set_builder_builds_enabled(False)
+    server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
+    wait_for_ci_and_builder()
+
+    def has_server_worker_for_builds() -> bool:
+        live = [worker["live"] for worker in call_gradient("/admin/workers") if worker.get("live")]
+        return any(worker["capabilities"]["build"] and not worker["draining"] for worker in live)
+
+    wait_for_condition(has_server_worker_for_builds)
+
+
+def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
+    gradient_evaluations[:] = [evaluate_repository(repository_name, timeout_seconds)]
+
+
+def build_log_command(derivation: str) -> str:
+    [evaluation] = gradient_evaluations
+    builds = call_gradient(f"/evals/{evaluation}/builds")["builds"]
+    [build] = [build["id"] for build in builds if build["name"] == Path(derivation).name]
+    headers = ["--header", "Accept: text/plain", "--header", f"Authorization: Bearer {gradient_session['token']}"]
+    return shlex.join(["curl", "--fail", "--silent", *headers, f"{GRADIENT_URL}/builds/{build}/log"])

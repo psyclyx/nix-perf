@@ -3,42 +3,27 @@
 
 { pkgs, lib, ... }:
 let
-  keys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
+  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
 in
 {
   inherit (pkgs.nix) version;
   actions = ./actions.py;
 
   machines = {
-    server = { nodes, ... }: {
-      environment = {
-        systemPackages = [ pkgs.gitMinimal ];
-        etc.builder-ssh-key = {
-          source = keys.snakeOilEd25519PrivateKey;
-          mode = "0400";
-        };
-      };
+    client = emptyCache.clientConfiguration;
 
-      programs.ssh.extraConfig = "Host builder*\n  StrictHostKeyChecking no\n";
+    server = {
+      imports = [
+        emptyCache.serverConfiguration
+        buildMachines.noServerBuilds
+        buildMachines.sshBuilds
+      ];
 
-      nix = {
-        distributedBuilds = true;
-        settings.max-jobs = 0;
-        buildMachines = lib.mapAttrsToList (hostName: builder: {
-          inherit hostName;
-          protocol = "ssh-ng";
-          sshUser = "root";
-          sshKey = "/etc/builder-ssh-key";
-          system = pkgs.stdenv.hostPlatform.system;
-          maxJobs = builder.virtualisation.cores;
-        }) (lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName) nodes);
-      };
+      environment.systemPackages = [ pkgs.gitMinimal ];
+      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
     };
 
-    builder = { config, ... }: {
-      services.openssh.enable = true;
-      users.users.root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
-      nix.settings.max-jobs = config.virtualisation.cores;
-    };
+    builder = buildMachines.sshBuilder;
   };
 }

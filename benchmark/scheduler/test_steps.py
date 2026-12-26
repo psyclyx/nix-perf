@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: MIT
 
 
+evaluation_milliseconds = 0.0
+
+
 def count_built_outputs() -> int:
     test_packages = r"/-(node|graph)-[0-9]+[-x][0-9]+$/p"
     for builder in running_vms_for_machine_name("builder"):
@@ -19,8 +22,13 @@ def count_packages_to_build() -> int:
 
 
 def prepare(selected_input: str) -> None:
+    global evaluation_milliseconds
+    server.wait_until_succeeds("curl --fail --silent https://client/nix-cache-info", timeout=60)
     wait_for_ci_and_builder()
+    set_builder_builds_enabled(False)
+    start = time.monotonic()
     queue_all_builds()
+    evaluation_milliseconds = (time.monotonic() - start) * 1000
     assert count_built_outputs() == 0, "The builders have packages of this test before the measurement."
 
 
@@ -28,7 +36,11 @@ def measure(selected_input: str) -> None:
     packages = count_packages_to_build()
     start = time.monotonic()
     build_evaluated_flakes()
-    save_metric_value("milliseconds_per_build", (time.monotonic() - start) * 1000 / packages)
+    build_milliseconds = (time.monotonic() - start) * 1000
+    save_metric_value("milliseconds_per_build", build_milliseconds / packages)
+    save_metric_value(
+        "milliseconds_per_build_including_evaluation", (evaluation_milliseconds + build_milliseconds) / packages
+    )
 
 
 def check(selected_input: str) -> None:

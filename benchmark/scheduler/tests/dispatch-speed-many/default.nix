@@ -5,13 +5,14 @@
   pkgs,
   lib,
   lib-perf,
+  depth ? 100,
   ...
 }:
 let
   graph = {
     breadth = 100;
-    depth = 100;
-    sharedBottomLayerCount = 50;
+    inherit depth;
+    sharedBottomLayerCount = depth / 2;
   };
   repositoryCount = 32;
 in
@@ -26,7 +27,7 @@ in
       inherit (pkgs.stdenv.hostPlatform) system;
     }
   );
-  inherit repositoryCount;
+  repositoryNames = lib.genList (index: "flake${toString (index + 1)}") repositoryCount;
   flake = lib-perf.writeBenchmarkGraphRepo (graph // { inherit pkgs; });
   machines = {
     server = {
@@ -37,12 +38,15 @@ in
     builder = {
       machineCount = 16;
       cpuCores = 2;
-      memoryMiB = 3 * 1024;
+      memoryMiB = 4 * 1024;
       diskMiB = 32 * 1024;
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics.milliseconds_per_build.unit = "ms/build";
+  metrics = {
+    milliseconds_per_build.unit = "ms/build";
+    milliseconds_per_build_including_evaluation.unit = "ms/build";
+  };
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 3 * 60;
   sizes = {
@@ -58,10 +62,15 @@ in
     };
   };
   knownLimits = [
-    "The time starts after the evaluation of all flakes. The results say nothing about evaluation speed."
-    "Hydra has no way to pause builders, so its time includes the start of the builder service. Gradient already has its builders connected."
+    "The first result starts after the evaluation of all flakes. The second one also includes the evaluation and all requests to the remote binary cache."
+    "Every tool asks one remote binary cache for each package. This cache is a mock-up without packages and always answers 404. 1% of its answers take 1 second and the others 20 to 81 milliseconds, 60 on average. The delay depends only on the package, so it is the same for every tool. The cache uses HTTPS and HTTP/2. Every tool keeps its default number of parallel requests to it, and these defaults differ."
+    "Hydra and Gradient ask the remote binary cache before the builds start, Nix asks it during the builds. Only the result that includes the evaluation compares this fairly."
+    "The tools evaluate a different number of flakes at the same time. Hydra evaluates 4 and Gradient 1, which are their defaults. Nix has no default for this, so the benchmark evaluates one flake after the other. This changes only the result that includes the evaluation."
+    "All builders are connected before the time starts. Gradient can pause builders. Hydra can't, so the benchmark sets a load limit that no builder can meet and lifts it at the start."
     "The measured time includes loading the dependency graph for Nix. Hydra and Gradient load it before."
-    "Hydra looks for free builders every second, not every 120 seconds. Otherwise Hydra can miss a builder that connected recently and wait up to 120 seconds."
+    "Hydra looks for free builders every second, not every 120 seconds. Otherwise the first build could start up to 120 seconds late. Its time still includes a wait of up to 1 second."
+    "Every builder can build 32 packages at the same time with 2 CPU cores, which makes 512 on all builders."
+    "Gradient uses its scheduling policy `round-robin`. Its default policy also limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has."
     "The packages do no work, so the results say nothing about real builds."
     "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
     "grey-havens builds the graph of each flake as one Slurm job on one builder (the whole-graph mode of its nsh plugin): 32 jobs on 16 builders, two at a time per builder. Its time includes the walk of the graphs over SSH after the reservations and the copy of the finished closures back to the server; Hydra and Gradient have the graphs in their database before the start."

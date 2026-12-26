@@ -1,16 +1,34 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ pkgs, lib, ... }: {
+{ pkgs, lib, ... }:
+let
+  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
+in
+{
   inherit (pkgs.hydra) version;
   actions = ./actions.py;
 
   machines = {
+    client = emptyCache.clientConfiguration;
+
     server = { config, timeoutSeconds, ... }: {
-      imports = [ ../../../../nix/machines/postgres_vm_settings.nix ];
+      imports = [
+        ../../../../nix/machines/postgres_vm_settings.nix
+        emptyCache.serverConfiguration
+        buildMachines.noServerBuilds
+        buildMachines.sshBuilds
+      ];
+
+      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
+
+      specialisation.server-builds-packages.configuration.services.hydra.evaluatorSettings.evaluator_max_jobs =
+        lib.mkForce config.virtualisation.cores;
 
       services.hydra = {
         enable = true;
+        useSubstitutes = true;
         hydraURL = "http://server:3000";
         notificationSender = "hydra@localhost";
         queueRunner = {
@@ -20,7 +38,11 @@
             maxUnsupportedTimeInS = timeoutSeconds;
           };
         };
-        evaluatorSettings.eval_timeout = timeoutSeconds;
+        evaluatorSettings = {
+          allow_import_from_derivation = true;
+          evaluator_max_jobs = 0;
+          eval_timeout = timeoutSeconds;
+        };
       };
 
       systemd.services.hydra-admin-user = {
@@ -39,13 +61,19 @@
       };
     };
 
-    builder = { config, ... }: {
+    builder = {
+      imports = [ buildMachines.sshBuilder ];
+
       services.hydra-builder = {
         enable = true;
         queueRunnerAddr = "http://server:50051";
-        settings.maxJobs = config.virtualisation.cores;
+        settings = {
+          maxJobs = buildMachines.maxBuildsPerBuilder;
+          # Every builder is above these limits, so it gets no builds in the mode Dynamic. The default mode Static ignores them.
+          cpuPsiThreshold = -1.0;
+          load1Threshold = -1.0;
+        };
       };
-      systemd.services.hydra-builder.wantedBy = lib.mkForce [ ];
     };
   };
 }

@@ -17,21 +17,35 @@ def has_error(status: dict[str, Any]) -> bool:
     return bool(status["haserrormsg"] or status["fetcherrormsg"])
 
 
-def read_queue_runner_status() -> dict[str, Any]:
-    status: dict[str, Any] = json.loads(server.succeed("curl --fail --silent http://[::1]:8080/status"))["queueRunner"]
+def read_queue_runner_status(path: str = "") -> dict[str, Any]:
+    status: dict[str, Any] = json.loads(server.succeed(f"curl --fail --silent http://[::1]:8080/status{path}"))
     return status
+
+
+def wait_for_connected_builders() -> None:
+    server.wait_for_unit("hydra-queue-runner.service")
+    server.wait_for_open_port(8080, addr="::1")
+    builder_count = len(running_vms_for_machine_name("builder"))
+    wait_for_condition(lambda: read_queue_runner_status("/machines")["machinesCount"] == builder_count)
 
 
 def wait_for_ci_and_builder() -> None:
     server.wait_for_unit("hydra-admin-user.service")
-    server.wait_for_unit("hydra-queue-runner.service")
     server.wait_for_open_port(3000)
-    server.wait_for_open_port(8080, addr="::1")
+    wait_for_connected_builders()
     call_hydra("/login", "POST", {"username": "admin", "password": "admin"})
     call_hydra("/project/benchmark", "PUT", {"displayname": "benchmark", "enabled": "1", "visible": "1"})
     for name, url in FLAKE_URLS.items():
         jobset = {"type": 1, "flake": url, "enabled": "1", "visible": "1", "checkinterval": "0", "keepnr": "1"}
         call_hydra(f"/jobset/benchmark/{name}", "PUT", jobset)
+
+
+def set_builder_builds_enabled(enabled: bool) -> None:
+    mode = "Static" if enabled else "Dynamic"
+    server.succeed(
+        f"sed --in-place 's/^machineFreeFn = .*/machineFreeFn = \"{mode}\"/' /etc/hydra/queue-runner.toml",
+        "systemctl reload hydra-queue-runner.service",
+    )
 
 
 def queue_all_builds() -> None:
@@ -46,7 +60,7 @@ def queue_all_builds() -> None:
     queued_builds = sum(status["nrscheduled"] for status in statuses)
 
     def has_loaded_all_builds() -> bool:
-        status = read_queue_runner_status()
+        status = read_queue_runner_status()["queueRunner"]
         has_finished_loading = status["queueChecksStarted"] == status["queueChecksFinished"]
         return has_finished_loading and status["buildCount"] == queued_builds
 
@@ -54,8 +68,7 @@ def queue_all_builds() -> None:
 
 
 def build_evaluated_flakes() -> None:
-    for builder in running_vms_for_machine_name("builder"):
-        builder.succeed("systemctl start --no-block hydra-builder.service")
+    set_builder_builds_enabled(True)
 
     def finished_jobsets() -> list[dict[str, Any]] | None:
         statuses = read_jobset_statuses()
@@ -68,3 +81,44 @@ def build_evaluated_flakes() -> None:
 
 def count_successful_builds() -> int:
     return sum(status["nrsucceeded"] for status in read_jobset_statuses())
+
+
+def enable_local_builds_and_wait_for_ci() -> None:
+    server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
+    wait_for_connected_builders()
+
+
+def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
+    jobset_path = f"/jobset/benchmark/{repository_name}"
+
+    def read_evaluations() -> list[dict[str, Any]]:
+        evaluations: list[dict[str, Any]] = call_hydra(f"{jobset_path}/evals")["evals"]
+        return evaluations
+
+    previous_check = call_hydra(jobset_path)["lastcheckedtime"]
+    previous_evaluations = [evaluation["id"] for evaluation in read_evaluations()]
+    call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
+
+    def finished_builds() -> list[dict[str, Any]] | None:
+        jobset = call_hydra(jobset_path)
+        if jobset["lastcheckedtime"] == previous_check:
+            return None
+        if error := jobset["errormsg"] or jobset["fetcherrormsg"]:
+            raise ToolFailure(error)
+        for evaluation in read_evaluations():
+            if evaluation["id"] not in previous_evaluations:
+                builds = [call_hydra(f"/build/{build}") for build in evaluation["builds"]]
+                return builds if builds and all(build["finished"] for build in builds) else None
+        return None
+
+    try:
+        builds = wait_for_condition(finished_builds, timeout_seconds)
+    except TimeoutError as error:
+        raise ToolFailure(f"Hydra had {error}.") from error
+    failed_builds = [build for build in builds if build["buildstatus"] != 0]
+    if failed_builds:
+        raise ToolFailure(f"Hydra reported a failure: {failed_builds}")
+
+
+def build_log_command(derivation: str) -> str:
+    return f"curl --fail --silent --location {HYDRA_URL}/log/{Path(derivation).name}"
