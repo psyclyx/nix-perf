@@ -58,7 +58,7 @@ def wait_for_ci_and_builder() -> None:
 def build_command(name: str, url: str) -> str:
     directory = f"{BUILD_DIRECTORY}/{name}"
     installable = shlex.quote(f"{url}#hydraJobs.graph")
-    build = f"nix build --no-link --print-out-paths --store nsh:// --eval-store auto {installable}"
+    build = f"nix build --impure --no-link --print-out-paths --store nsh:// --eval-store auto {installable}"
     return f"mkdir -p {directory} && ({build} > {directory}/outputs 2> {directory}/log; echo $? > {directory}/status)"
 
 
