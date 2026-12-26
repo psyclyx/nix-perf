@@ -64,6 +64,7 @@ in
     "Hydra looks for free builders every second, not every 120 seconds. Otherwise Hydra can miss a builder that connected recently and wait up to 120 seconds."
     "The packages do no work, so the results say nothing about real builds."
     "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
+    "grey-havens builds the graph of each flake as one Slurm job on one builder (the whole-graph mode of its nsh plugin): 32 jobs on 16 builders, two at a time per builder. Its time includes the walk of the graphs over SSH after the reservations and the copy of the finished closures back to the server; Hydra and Gradient have the graphs in their database before the start."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
   ];
 }

@@ -6,7 +6,7 @@ A comparison of how fast CI systems for Nix schedule builds.
 
 - `nix`: No CI system. Builds from `nix build` go from the server to the builders over SSH.
 - `hydra` and `gradient`: CI systems with a web server, a database and builders.
-- `grey-havens`: Nothing configured yet.
+- `grey-havens`: Slurm with the `nsh` store plugin of grey-havens ([nix-scheduler-hook](https://codeberg.org/lisanna/nix-scheduler-hook), branch `dev-saronic`, with the Nix fork it is built against). The server runs `slurmctld` and `slurmrestd`, every builder runs `slurmd` and its own Nix daemon. One `nix build --store nsh://` per flake submits one Slurm job that reserves a builder. The plugin then walks the graph on the server and builds it on that builder over `ssh-ng`, as many derivations at a time as the builder has CPU cores. The builders are drained while the jobs are submitted and resumed for the measurement.
 
 Gradient comes from its `main` branch. `flake.lock` pins the commit and the report shows it. `nix flake update gradient` switches to the newest commit.
 
@@ -17,7 +17,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `dispatch-speed-wide`: 500,000 packages that complete instantly, with 5000 layers of 100 packages each
 - `dispatch-speed-many`: 32 flakes at the same time, each with 10,000 packages that complete instantly. Every flake shares half of its packages with the others. Hydra gets one jobset per flake, Gradient one evaluation per flake and Nix one `nix build` for all flakes.
 
-All tests evaluate every flake first. The time starts with the release of the 16 builders and ends with the completion of the last package. For Hydra it includes the start of the builder service, for Nix the loading of the dependency graph.
+All tests evaluate every flake first. The time starts with the release of the 16 builders and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Hydra it includes the start of the builder service, for Nix the loading of the dependency graph.
 
 The result is the total time divided by the number of packages, in milliseconds per build. Packages shared across multiple flakes count once.
 

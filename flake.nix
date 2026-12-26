@@ -12,6 +12,7 @@
     flake-utils.url = "github:numtide/flake-utils";
     gradient.url = "github:wavelens/gradient/main";
     niks3.url = "github:Mic92/niks3";
+    nix-scheduler-hook.url = "git+https://codeberg.org/lisanna/nix-scheduler-hook?ref=dev-saronic";
   };
 
   outputs =
