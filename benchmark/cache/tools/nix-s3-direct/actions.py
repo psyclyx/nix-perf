@@ -5,9 +5,9 @@ def wait_until_cache_accepts_uploads() -> None:
     storage.wait_for_unit("garage-create-bucket-key.service")
 
 
-def publish_store_path(store_path: str) -> None:
+def get_upload_command() -> str:
     upload_url = f"{get_binary_cache_url()}&compression=zstd&secret-key=/etc/package-signing-keys/secret"
-    server.succeed(f"nix copy --to {shlex.quote(upload_url)} {store_path}")
+    return f"nix copy --to {shlex.quote(upload_url)}"
 
 
 def restart_cache_and_database() -> None:

@@ -9,11 +9,10 @@ def wait_until_cache_accepts_uploads() -> None:
     server.wait_for_open_port(80)
 
 
-def publish_store_path(store_path: str) -> None:
+def get_upload_command() -> str:
     login = {"loginname": "admin", "password": "admin_password"}
     token = call_api_from_vm(f"{GRADIENT_URL}/api/v1/auth/basic/login", "POST", login)["message"]
-    access = f"GRADIENT_SERVER={GRADIENT_URL} GRADIENT_TOKEN={shlex.quote(token)}"
-    server.succeed(f"{access} gradient cache upload main {store_path}")
+    return f"env GRADIENT_SERVER={GRADIENT_URL} GRADIENT_TOKEN={shlex.quote(token)} gradient cache upload main"
 
 
 def restart_cache_and_database() -> None:

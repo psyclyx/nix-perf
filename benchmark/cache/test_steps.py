@@ -14,7 +14,7 @@ def get_downloaded_package_store_path(selected_input: str) -> str:
 
 def prepare(selected_input: str) -> None:
     wait_until_cache_accepts_uploads()
-    publish_store_path(get_downloaded_package_store_path(selected_input))
+    server.succeed(f"{get_upload_command()} {get_downloaded_package_store_path(selected_input)}")
     storage.succeed("systemctl restart garage.service")
     storage.wait_for_open_port(3900)
     restart_cache_and_database()

@@ -24,7 +24,7 @@ in
   machines = {
     server = {
       cpuCores = 4;
-      memoryMiB = 8 * 1024;
+      memoryMiB = 32 * 1024;
       diskMiB = 32 * 1024;
       configuration.environment.etc = lib.mapAttrs' (
         name: package: lib.nameValuePair "package-links/${name}" { source = package; }
@@ -50,12 +50,13 @@ in
   timeoutSeconds = 1800;
   expectedMeasurementMinutes = 5;
   knownLimits = [
-    "The tools store packages in different places. niks3, gradient-s3 and nix-s3-direct use the S3 storage on a separate virtual machine. harmonia and gradient-file use the disk of the server."
-    "Clients of niks3 and nix-s3-direct read directly from the S3 storage. Gradient sends all packages through its own server."
+    "The tools store packages in different places. attic, niks3, gradient-s3 and nix-s3-direct use the S3 storage on a separate virtual machine. harmonia and gradient-file use the disk of the server."
+    "Clients of niks3 and nix-s3-direct read directly from the S3 storage. attic does this only for packages under 64 KiB. It splits larger packages into parts and its server puts them together again for each download. Gradient sends all packages through its own server."
     "nix-s3-direct has no cache server. It shows how fast Nix itself can download from the S3 storage."
     "The S3 storage is Garage on one machine. Results with AWS S3 can differ. The developers of Gradient test with Garage, the developers of niks3 test with RustFS."
     "Every tool compresses packages with its own default settings, so the download sizes differ. nix-s3-direct uses zstd like Gradient and niks3, because the default of Nix is the slower xz."
-    "Gradient and niks3 share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the niks3 developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. niks3 uses the default PostgreSQL version of NixOS."
+    "Gradient, niks3 and attic share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the developers of niks3 or attic. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. niks3 and attic use the default PostgreSQL version of NixOS."
+    "Gradient keeps up to 16 GiB of recently requested packages in the memory of its server. The Gradient developers chose this size for the benchmark. The default is 512 MiB. Only packages of up to 1 MiB stay in this memory. The server has 32 GiB of memory for every tool."
     "The benchmark doesn't measure uploads. Before the download, the cache software, its database and the S3 storage restart and the file caches inside the virtual machines are emptied. Real caches can respond faster for popular packages."
     "The computer that runs the virtual machines can keep their disks in its memory. Reads from disk are then faster than on a real server, for every tool."
     "One client downloads alone. The results say nothing about many clients at the same time."
@@ -63,5 +64,5 @@ in
   ]
   ++
     lib.optional (storageVmDelayMs > 0)
-      "Only the S3 storage answers later. The client reaches the server without a delay. This is an advantage for Gradient, because its server answers all requests of the client. Clients of niks3 and nix-s3-direct wait ${toString storageVmDelayMs} ms for every answer.";
+      "Only the S3 storage answers later. The client reaches the server without a delay. This is an advantage for Gradient, because its server answers all requests of the client, and for attic with packages of 64 KiB or more. Clients of niks3 and nix-s3-direct wait ${toString storageVmDelayMs} ms for every answer.";
 }

@@ -6,9 +6,9 @@ def wait_until_cache_accepts_uploads() -> None:
     server.wait_for_open_port(5000)
 
 
-def publish_store_path(store_path: str) -> None:
-    # harmonia serves the Nix store of the server, which already contains the package.
-    server.succeed(f"nix path-info {store_path}")
+def get_upload_command() -> str:
+    # harmonia serves the Nix store of the server and has no upload of its own.
+    return "nix copy --no-check-sigs --to ssh-ng://server"
 
 
 def restart_cache_and_database() -> None:

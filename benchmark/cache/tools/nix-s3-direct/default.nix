@@ -4,16 +4,17 @@
 { pkgs, lib, ... }:
 let
   storage = import ../../cache_storage.nix { inherit pkgs lib; };
+  cacheUploadMachine.imports = [
+    storage.s3CacheAccess
+    ../../test_signing_key.nix
+  ];
 in
 {
   inherit (pkgs.nix) version;
   actions = ./actions.py;
 
   machines = {
-    server.imports = [
-      storage.s3CacheAccess
-      ../../test_signing_key.nix
-    ];
-    client = storage.s3CacheAccess;
+    server = cacheUploadMachine;
+    client = cacheUploadMachine;
   };
 }

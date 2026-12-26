@@ -6,8 +6,8 @@ def wait_until_cache_accepts_uploads() -> None:
     server.wait_for_open_port(5751)
 
 
-def publish_store_path(store_path: str) -> None:
-    server.succeed(f"niks3 push {store_path}")
+def get_upload_command() -> str:
+    return "niks3 push"
 
 
 def restart_cache_and_database() -> None:
