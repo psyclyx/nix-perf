@@ -11,7 +11,7 @@ from pathlib import Path
 from agent.benchmark_definition import BenchmarkTest
 from agent.machine_facts import collect_machine_facts
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
-from agent.measurements import Measurement, validate_metric_values
+from agent.measurements import Measurement, validate_feature_support_results, validate_metric_values
 from agent.result_folders import LoadedRun, RunDescription, RunSource, load_run_folder
 from agent.virtual_machines import (
     CpuAssignment,
@@ -45,14 +45,20 @@ def new_run_name(benchmark: BenchmarkTest) -> str:
 def finished_measurement(
     pending: PendingMeasurement, result: MeasurementResult, benchmark: BenchmarkTest
 ) -> Measurement:
-    metrics: dict[str, float] = {}
-    failure = result.failure
-    if failure is None:
-        try:
-            metrics = validate_metric_values(result.metrics, benchmark.metrics)
-        except ValueError as error:
-            failure = str(error)
-    return Measurement(**asdict(pending), metrics=metrics, failure=failure)
+    if result.failure is not None:
+        return Measurement(**asdict(pending), metrics={}, failure=result.failure)
+    try:
+        metrics = validate_metric_values(result.metrics, benchmark.metrics)
+        feature_errors = validate_feature_support_results(result.feature_errors, benchmark.features)
+    except ValueError as error:
+        return Measurement(**asdict(pending), metrics={}, failure=str(error))
+    return Measurement(
+        **asdict(pending),
+        metrics=metrics,
+        failure=None,
+        feature_errors=feature_errors,
+        feature_partial_reasons=dict(result.feature_partial_reasons),
+    )
 
 
 def choose_cpu_assignments(benchmark: BenchmarkTest, choices: RunChoices) -> Sequence[CpuAssignment | None]:
@@ -84,8 +90,13 @@ async def measure_all(
             with (folder / "measurements.jsonl").open("a") as file:
                 file.write(measurement.to_json_line())
             finished += 1
-            values = " ".join(f"{name}={value:.3f}" for name, value in measurement.metrics.items())
-            print(f"[{finished}/{len(pending)}] {item.tool} {item.input}: {measurement.failure or values}", flush=True)
+            values = [f"{name}={value:.3f}" for name, value in measurement.metrics.items()]
+            values += [
+                f"{name}={'partly' if name in measurement.feature_partial_reasons else error is None}"
+                for name, error in measurement.feature_errors.items()
+            ]
+            text = measurement.failure or " ".join(values)
+            print(f"[{finished}/{len(pending)}] {item.tool} {item.input}: {text}", flush=True)
 
     async with asyncio.TaskGroup() as group:
         for assignment in assignments:

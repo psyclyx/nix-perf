@@ -120,6 +120,41 @@ def test_report_data_has_every_measurement_and_comparison(tmp_path: Path, make_r
     assert "Incomplete Benchmark" in page and "Stopped early" not in page
 
 
+def test_report_shows_supported_features(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS, changes={"metrics": {}, "features": {"ifd": "Import from derivation"}})
+    errors = {"gradient": None, "gradient-duplicate": None, "hydra": "<b>not</b> allowed"}
+    measurements = [replace(item, metrics={}, feature_errors={"ifd": errors[item.tool]}) for item in run.measurements]
+    page = write_report(replace(run, measurements=measurements), tmp_path)
+    assert page.count(">✓</td>") == 1 and page.count(">✕</td>") == 1
+    assert all(tool.version in page for tool in run.benchmark.tools.values())
+    assert "Import from derivation, hydra" in page and "&lt;b&gt;not&lt;/b&gt; allowed" in page
+    assert "results_graphs.js" not in page
+
+
+def test_report_shows_partly_supported_features(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS, changes={"metrics": {}, "features": {"ifd": "Import from derivation"}})
+    measurements = [
+        replace(
+            item,
+            metrics={},
+            feature_errors={"ifd": None},
+            feature_partial_reasons={"ifd": "only on the server"} if item.tool == "hydra" else {},
+        )
+        for item in run.measurements
+    ]
+    page = write_report(replace(run, measurements=measurements), tmp_path)
+    assert page.count('class="partly-supported"') == 1 and page.count('class="supported"') == 1
+    assert "only on the server" in page
+
+
+def test_report_shows_different_feature_results(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS, changes={"metrics": {}, "features": {"ifd": "Import from derivation"}})
+    errors = {"gradient": None, "gradient-duplicate": "not allowed", "hydra": None}
+    measurements = [replace(item, metrics={}, feature_errors={"ifd": errors[item.tool]}) for item in run.measurements]
+    page = write_report(replace(run, measurements=measurements), tmp_path)
+    assert page.count(">✓/✕</td>") == 1 and page.count(">✓</td>") == 1
+
+
 def test_report_escapes_failures(tmp_path: Path, make_run: MakeRun) -> None:
     run = make_run(SECONDS, failed_tool="hydra")
     page = write_report(run, tmp_path)

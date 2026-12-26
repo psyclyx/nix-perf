@@ -87,6 +87,59 @@ let
         } > $out/mirror.json
       '';
 
+    writeImportGraphRepo =
+      {
+        pkgs,
+        breadth,
+        depth,
+        sharedBottomLayerCount ? 0,
+      }:
+      pkgs.runCommand "import-graph-${toString breadth}x${toString depth}-flake" { } ''
+        mkdir $out
+        cp ${./imported_file_graph_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit breadth depth sharedBottomLayerCount; })
+        } > $out/graph_size.json
+      '';
+
+    writeManyJobFlakeRepo =
+      {
+        pkgs,
+        jobCount,
+        sharedLayerCount,
+        additionsPerDerivation,
+      }:
+      pkgs.runCommand "many-job-flake" { } ''
+        mkdir $out
+        cp ${./job_dependency_graph_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit jobCount sharedLayerCount additionsPerDerivation; })
+        } > $out/graph_size.json
+      '';
+
+    writePrintAndDiscardJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        linesPerPackage,
+      }:
+      pkgs.runCommand "print-and-discard-job-flake" { } ''
+        mkdir $out
+        cp ${./print_and_discard_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit packageCount linesPerPackage; })
+        } > $out/log_size.json
+      '';
+
+    writeSingleFeatureFlake =
+      pkgs:
+      pkgs.runCommand "single-feature-flake" { } ''
+        cp -r --no-preserve=mode ${./single_feature_flake} $out
+        echo ${lib.escapeShellArg (builtins.toJSON "${pkgs.nix}")} > $out/nix_package.json
+      '';
+
+    nixFeatureLabels = import ./single_feature_flake/feature_labels.nix;
+
     writeBenchmarkDefinition =
       {
         pkgs,
@@ -158,6 +211,7 @@ let
             inherit (metric) unit better;
             smallest_relevant_difference = metric.smallestRelevantDifference;
           }) test.metrics;
+          inherit (test) features;
           sizes = lib.mapAttrs (_: size: {
             machine_sets = size.machineSets;
             inputs_per_machine_set = size.inputsPerMachineSet;

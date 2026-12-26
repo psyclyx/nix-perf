@@ -11,15 +11,16 @@
 }:
 let
   servesFlake = test.flake != null;
-  repositoryNames = lib.optionals servesFlake (
-    lib.genList (index: "flake${toString (index + 1)}") test.repositoryCount
-  );
+  kernelBridgeNetwork = import ./kernel_bridge_network.nix { inherit pkgs lib; };
+  repositoryNames = lib.optionals servesFlake test.repositoryNames;
 
   clientConfiguration = {
-    environment.systemPackages = [
-      pkgs.curl
-      pkgs.gitMinimal
-    ];
+    environment.systemPackages = [ pkgs.curl ];
+    programs.git = {
+      enable = true;
+      package = pkgs.gitMinimal;
+      config.safe.directory = "*";
+    };
     system.extraDependencies = lib.optional servesFlake "${test.flake}";
 
     services.gitDaemon = lib.mkIf servesFlake {
@@ -30,14 +31,25 @@ let
     systemd.tmpfiles.rules = lib.mkIf servesFlake [ "d /srv/git 0755 git git" ];
   };
 
-  sharedConfiguration = {
+  sharedConfiguration = { nodes, ... }: {
+    imports = [ kernelBridgeNetwork.virtualMachineModule ];
     _module.args = {
       inherit repositoryNames;
       inherit (test) timeoutSeconds;
     };
     documentation.enable = false;
-    networking.firewall.enable = false;
     system.extraDependencies = test.storePaths;
+    networking = {
+      firewall.enable = false;
+      # Gradient counts all IPv6 clients of a network as one client in its request limits.
+      extraHosts = lib.mkForce (
+        lib.concatMapAttrsStringSep "" (
+          vmName: node: "${node.networking.primaryIPAddress} ${vmName}\n"
+        ) nodes
+      );
+    };
+    # Log output to the serial console pauses the virtual machine, so tools with many log lines would appear slower.
+    services.journald.settings.Journal.ForwardToConsole = lib.mkForce false;
     nix = {
       enable = true;
       settings = {
@@ -45,6 +57,7 @@ let
           "nix-command"
           "flakes"
         ];
+        flake-registry = "";
         substituters = lib.mkForce [ ];
       };
     };
@@ -55,41 +68,43 @@ let
     };
   };
 in
-(pkgs.testers.runNixOSTest {
-  inherit name;
-  globalTimeout = 3 * test.timeoutSeconds + 900;
-  node.pkgsReadOnly = false;
-  defaults = sharedConfiguration;
+kernelBridgeNetwork.startInOwnNetwork
+  (pkgs.testers.runNixOSTest {
+    inherit name;
+    globalTimeout = 3 * test.timeoutSeconds + 900;
+    node.pkgsReadOnly = false;
+    defaults = sharedConfiguration;
 
-  nodes = lib.concatMapAttrs (
-    machineName: machine:
-    lib.genAttrs (vmNames machineName machine) (_: {
-      imports = [
-        machine.configuration
-        (tool.machines.${machineName} or { })
-      ]
-      ++ lib.optional (machineName == "client") clientConfiguration;
+    nodes = lib.concatMapAttrs (
+      machineName: machine:
+      lib.genAttrs (vmNames machineName machine) (_: {
+        imports = [
+          machine.configuration
+          (tool.machines.${machineName} or { })
+        ]
+        ++ lib.optional (machineName == "client") clientConfiguration;
 
-      virtualisation = {
-        cores = machine.cpuCores;
-        memorySize = machine.memoryMiB;
-        diskSize = machine.diskMiB;
-      };
-    })
-  ) test.machines;
+        virtualisation = {
+          cores = machine.cpuCores;
+          memorySize = machine.memoryMiB;
+          diskSize = machine.diskMiB;
+        };
+      })
+    ) test.machines;
 
-  testScript = lib.concatStringsSep "\n\n" [
-    "REPOSITORY_NAMES = ${builtins.toJSON repositoryNames}"
-    (builtins.readFile ./measure_in_virtual_machines.py)
-    (builtins.readFile tool.actions)
-    (builtins.readFile test.steps)
-    ''
-      run_vm_measurements(
-          {"prepare": prepare, "measure": measure, "check": check},
-          flake_directory=${if servesFlake then ''"${test.flake}"'' else "None"},
-          system="${pkgs.stdenv.hostPlatform.system}",
-          timeout_seconds=${toString test.timeoutSeconds},
-      )
-    ''
-  ];
-}).driver
+    testScript = lib.concatStringsSep "\n\n" [
+      "REPOSITORY_NAMES = ${builtins.toJSON repositoryNames}"
+      (lib.optionalString (test.machines.client.machineCount > 1) "client = client1")
+      (builtins.readFile ./measure_in_virtual_machines.py)
+      (lib.concatMapStringsSep "\n\n" builtins.readFile tool.actions)
+      (lib.concatMapStringsSep "\n\n" builtins.readFile test.steps)
+      ''
+        run_vm_measurements(
+            {"prepare": prepare, "measure": measure, "check": check},
+            flake_directory=${if servesFlake then ''"${test.flake}"'' else "None"},
+            system="${pkgs.stdenv.hostPlatform.system}",
+            timeout_seconds=${toString test.timeoutSeconds},
+        )
+      ''
+    ];
+  }).driver

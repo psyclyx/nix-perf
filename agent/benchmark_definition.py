@@ -3,7 +3,7 @@
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Self
 
@@ -60,6 +60,7 @@ class BenchmarkTest:
     metrics: Mapping[str, Metric]
     sizes: Mapping[str, MeasurementSize]
     known_limits: tuple[str, ...]
+    features: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> Self:

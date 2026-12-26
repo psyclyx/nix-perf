@@ -16,7 +16,11 @@ from agent import local_run
 from agent.benchmark_definition import BenchmarkTest, MachineResources
 from agent.local_run import RunChoices, run_benchmark
 from agent.measurement_order import measurement_order_for_machine_set, shuffle_by_public_random
-from agent.measurements import read_and_validate_measurements, validate_metric_values
+from agent.measurements import (
+    read_and_validate_measurements,
+    validate_feature_support_results,
+    validate_metric_values,
+)
 from agent.public_random_value import first_round_one_day_after_commit, time_of_round, verify_round_signature
 from agent.virtual_machines import (
     assign_physical_cpu_cores,
@@ -68,6 +72,12 @@ def test_wrong_metric_value_is_rejected(benchmark_definition: Path, value: objec
 def test_unknown_metric_is_rejected(benchmark_definition: Path) -> None:
     with pytest.raises(ValueError, match="other"):
         validate_metric_values({"seconds": 1, "other": 1}, BenchmarkTest.load(benchmark_definition).metrics)
+
+
+def test_wrong_features_are_rejected() -> None:
+    assert validate_feature_support_results({"flakes": "error"}, {"flakes": "Flakes"}) == {"flakes": "error"}
+    with pytest.raises(ValueError, match="flakes, other"):
+        validate_feature_support_results({"other": None}, {"flakes": "Flakes"})
 
 
 def test_broken_measurement_line_is_reported_with_its_number(tmp_path: Path) -> None:
@@ -128,7 +138,7 @@ def test_measurement_runs_and_cleans_up(tmp_path: Path) -> None:
 def test_long_temporary_directory_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("tempfile.tempdir", "/tmp/" + "a" * 60)
     with pytest.raises(RuntimeError, match="too long"):
-        check_virtualisation_usable(tmp_path)
+        check_virtualisation_usable([tmp_path])
 
 
 def test_missing_result_is_a_failure(tmp_path: Path) -> None:

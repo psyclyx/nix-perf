@@ -78,6 +78,7 @@ in
         signing_key_file = "${secretsDir}/cache-key";
         public = true;
         created_by = "admin";
+        pull_through = false;
         upstream_caches = [ ];
       };
     };

@@ -12,7 +12,7 @@ Run these commands in a clone of this repository, or replace `.#` with `github:w
 
 ### Run a benchmark
 
-Measure one tool or all tools in virtual machines. This needs Linux, Nix and KVM. Names have the type, the tool (or `all`) and the test.
+Measure one tool or all tools in virtual machines. This needs Linux, Nix, KVM and a system that lets normal users create user namespaces. Names have the type, the tool (or `all`) and the test.
 
 ```sh
 nix run .#scheduler-all-dispatch-speed-chain

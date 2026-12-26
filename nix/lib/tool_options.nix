@@ -19,8 +19,8 @@ in
     };
 
     actions = mkOption {
-      type = types.path;
-      description = "Python file with the functions that control the tool. The steps of a test can call them.";
+      type = types.coercedTo types.path lib.singleton (types.nonEmptyListOf types.path);
+      description = "Python file, or a list of Python files, with the functions that control the tool. The steps of a test can call them.";
     };
   };
 }

@@ -19,10 +19,33 @@ FLAKE_URLS = {name: f"git://client/{name}" for name in REPOSITORY_NAMES}
 REPOSITORIES_DIRECTORY = "/srv/git"
 
 saved_metrics: dict[str, float] = {}
+saved_feature_errors: dict[str, str | None] = {}
+saved_feature_partial_reasons: dict[str, str] = {}
+
+
+class ToolFailure(Exception):
+    def __init__(self, reason: str) -> None:
+        super().__init__(re.sub(r"\x1b\[[0-9;]*m", "", reason).strip()[-2000:])
+
+
+def run_client_command_with_timeout(command: str, timeout_seconds: float) -> str:
+    limited = f"timeout {timeout_seconds} bash -c {shlex.quote(f'set -o pipefail; {command}')} 2> /tmp/tool-errors"
+    status, output = client.execute(limited)
+    if status == 124:
+        raise ToolFailure(f"no result after {timeout_seconds} seconds")
+    if status != 0:
+        raise ToolFailure(client.succeed("cat /tmp/tool-errors") or f"exit status {status}")
+    return str(output)
 
 
 def save_metric_value(metric: str, value: float) -> None:
     saved_metrics[metric] = value
+
+
+def save_feature_support(feature: str, error: str | None, partial_reason: str | None = None) -> None:
+    saved_feature_errors[feature] = error
+    if partial_reason is not None:
+        saved_feature_partial_reasons[feature] = partial_reason
 
 
 @contextmanager
@@ -32,16 +55,24 @@ def save_elapsed_seconds(metric: str) -> Generator[None]:
     save_metric_value(metric, time.monotonic() - start)
 
 
-def wait_for_condition[T](condition: Callable[[], T | None]) -> T:
+def wait_for_condition[T](condition: Callable[[], T | None], timeout_seconds: float = float("inf")) -> T:
     start = time.monotonic()
     while not (value := condition()):
-        # Increasing pauses keep errors below 1% and stay within the Gradient limit of 5 requests per second.
+        if time.monotonic() - start > timeout_seconds:
+            raise TimeoutError(f"no result after {timeout_seconds} seconds")
+        # Pauses grow with the waiting time, so the measured time is at most 1% too long, or 0.1 seconds.
         time.sleep(min(10, max(0.1, 0.01 * (time.monotonic() - start))))
     return value
 
 
 def running_vms_for_machine_name(machine_name: str) -> list[Any]:
     return [vm for vm in machines_qemu if re.fullmatch(rf"{re.escape(machine_name)}\d*", vm.name)]
+
+
+def read_vm_cpu_time_ms(vm: Any) -> float:
+    user, nice, system, _, _, interrupts, soft_interrupts = vm.succeed("head -1 /proc/stat").split()[1:8]
+    ticks = sum(map(int, (user, nice, system, interrupts, soft_interrupts)))
+    return ticks * 1000 / int(vm.succeed("getconf CLK_TCK"))
 
 
 def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
@@ -57,7 +88,7 @@ def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: d
 
 def create_client_git_repository(repository_name: str, flake_directory: str, system: str, selected_input: str) -> None:
     inputs = {"input": f"{selected_input}-{repository_name}", "shared_input": selected_input}
-    selected = shlex.quote(json.dumps({**inputs, "system": system}))
+    selected = shlex.quote(json.dumps({**inputs, "system": system, "repository_name": repository_name}))
     repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
     git = f"git -C {repository} -c user.name=client -c user.email=client@localhost"
     client.succeed(
@@ -67,6 +98,19 @@ def create_client_git_repository(repository_name: str, flake_directory: str, sys
         "GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z "
         f"{git} commit --quiet --message=flake",
         f"chown -R git:git {repository}",
+    )
+
+
+def commit_new_input(repository_name: str, changed_keys: list[str]) -> None:
+    repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
+    selected = json.loads(client.succeed(f"cat {repository}/benchmark.json"))
+    selected |= {key: f"{selected[key]}-changed" for key in changed_keys}
+    client.succeed(
+        f"echo {shlex.quote(json.dumps(selected))} > {repository}/benchmark.json",
+        f"git -C {repository} -c user.name=client -c user.email=client@localhost"
+        " commit --quiet --all --message=changed",
+        f"chown -R git:git {repository}",
+        "sync",
     )
 
 
@@ -90,15 +134,9 @@ def check_thread_cpu_affinity(cpu_threads: dict[str, list[int]]) -> None:
                 assert used <= set(cpu_threads[machine.name]), f"{machine.name} also used the CPU threads {used}"
 
 
-def run_vm_measurements(
-    steps: dict[str, Callable[[str], None]], flake_directory: str | None, system: str, timeout_seconds: int
+def start_virtual_machines(
+    request: dict[str, Any], result: dict[str, Any], flake_directory: str | None, system: str
 ) -> None:
-    request = json.loads(Path(os.environ["NIX_PERF_REQUEST"]).read_text())
-    result: dict[str, Any] = {"metrics": saved_metrics, "failure": None, "machines": {}}
-
-    def stop_at_time_limit(*_: object) -> None:
-        raise TimeoutError(f"reached the time limit of {timeout_seconds} seconds")
-
     start_all()
     for machine in machines_qemu:
         if machine.name in request["cpu_threads"]:
@@ -114,20 +152,53 @@ def run_vm_measurements(
     if flake_directory is not None:
         for repository_name in REPOSITORY_NAMES:
             create_client_git_repository(repository_name, flake_directory, system, request["input"])
+
+
+def print_last_vm_logs() -> None:
+    signal.alarm(120)
+    with suppress(Exception):
+        for machine in machines_qemu:
+            machine.log(machine.execute("journalctl --boot --no-pager --lines=200")[1])
+    signal.alarm(0)
+
+
+def run_vm_measurements(
+    steps: dict[str, Callable[[str], None]], flake_directory: str | None, system: str, timeout_seconds: int
+) -> None:
+    request = json.loads(Path(os.environ["NIX_PERF_REQUEST"]).read_text())
+    result: dict[str, Any] = {
+        "metrics": saved_metrics,
+        "feature_errors": saved_feature_errors,
+        "feature_partial_reasons": saved_feature_partial_reasons,
+        "failure": None,
+        "machines": {},
+    }
+
+    def stop_at_time_limit(*_: object) -> None:
+        raise TimeoutError(f"reached the time limit of {timeout_seconds} seconds")
+
+    signal.signal(signal.SIGALRM, stop_at_time_limit)
+    try:
+        start_virtual_machines(request, result, flake_directory, system)
+    except Exception:
+        print_last_vm_logs()
+        raise
     if request["open_shell"]:
         readline.parse_and_bind("tab: complete")
         code.interact("The machines are ready. All functions of the tool and the test are available.", local=globals())
         return
-    signal.signal(signal.SIGALRM, stop_at_time_limit)
     steps["check_cpu_cores"] = lambda _: check_thread_cpu_affinity(request["cpu_threads"])
     for name, step in steps.items():
         signal.alarm(timeout_seconds)
         try:
             step(request["input"])
         except Exception as error:
-            result["failure"] = f"{name}: {type(error).__name__}: {error}"[:4000]
+            failure = f"{name}: {type(error).__name__}: {error}"
+            result["failure"] = re.sub(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", "[login token]", failure)[:4000]
             break
         finally:
             signal.alarm(0)
 
     Path(request["directory"], "result.json").write_text(json.dumps(result))
+    if result["failure"] is not None:
+        print_last_vm_logs()

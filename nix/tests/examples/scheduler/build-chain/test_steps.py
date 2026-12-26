@@ -4,6 +4,7 @@
 
 def prepare(selected_input: str) -> None:
     wait_for_ci_and_builder()
+    set_builder_builds_enabled(False)
     queue_all_builds()
 
 

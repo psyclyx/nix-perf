@@ -8,22 +8,34 @@ Benchmark types are folders inside `benchmark/`, such as `benchmark/scheduler/`.
 
 - `version`: shown in the report
 - `machines.<name>`: NixOS settings that install the tool on the test machines
-- `actions`: Python file with the functions that control the tool
+- `actions`: Python file, or a list of Python files, with the functions that control the tool
 
 Tools of the same type define the same functions, so a single test works with all of them. Each scheduler defines these functions.
 
 - `wait_for_ci_and_builder()`: return as soon as the CI system accepts work and knows the flake
-- `queue_all_builds()`: evaluate the `hydraJobs` of every flake while no builder can start a build. Return as soon as the builds only wait for a builder.
+- `set_builder_builds_enabled(enabled)`: let the connected builders start builds, or stop them from doing so. Tools without a build queue do nothing here.
+- `queue_all_builds()`: evaluate the `hydraJobs` of every flake. Return as soon as the builds only wait for a builder.
 - `build_evaluated_flakes()`: let all builders start at the same time, then return after completion of all builds
 - `count_successful_builds()`: count of successful builds in the last evaluation of every flake
+- `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build its job while all builders run. Raise `ToolFailure` with the reason if this fails.
+- `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
+- `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.
+
+The server must not build packages itself. Tools import `noServerBuilds` from `build_machines.nix` there and use `empty_cache.nix` as their only remote binary cache.
 
 Each binary cache defines these functions.
 
 - `wait_until_cache_accepts_uploads()`: return as soon as the cache accepts uploads
-- `publish_store_path(store_path)`: upload the package with all its dependencies from the machine `server`. Return as soon as clients can download it.
+- `get_upload_command()`: shell command that uploads packages with all their dependencies. The tests add the store paths at the end and run it on `server` or `client`. It ends as soon as clients can download the packages.
 - `restart_cache_and_database()`: restart the cache software and its database to clear anything that the upload left in memory
 - `get_binary_cache_url()`: address that Nix clients use as `substituters`
 - `nix_signing_public_key()`: key that Nix clients use to check the signatures of the packages
+
+Each evaluator defines three functions.
+
+- `wait_until_service_ready()`: return as soon as the background service of the tool accepts work. Tools without a service do nothing here.
+- `evaluate_flake(repository_name, timeout_seconds)`: evaluate the `hydraJobs` of one flake and write all .drv files. Raise `ToolFailure` with the reason if this fails. `evaluate_flake_as_user(command, timeout_seconds)` does this for a command and also finds errors in its JSON output.
+- `evaluate_all_flake_jobs(repository_name, timeout_seconds)`: evaluate every job in the `hydraJobs` of one flake with all workers and write all .drv files. Raise `ToolFailure` with the reason if this fails.
 
 Tools with a PostgreSQL database import `nix/machines/postgres_vm_settings.nix`, so they all get the same settings.
 
@@ -34,15 +46,16 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 `tests/<test>/default.nix` describes the test. All options with default values are in `nix/lib/test_options.nix`. The important ones are below.
 
 - `name` and `description`: heading and text of the test on the website
-- `machines.<name>`: number of virtual machines, CPU cores, memory, disk, NixOS configuration. Same for every tool. The machine `client` always exists.
+- `machines.<name>`: number of virtual machines, CPU cores, memory, disk, NixOS configuration. Same for every tool. The machine `client` always exists. With multiple clients, `client` is the first one in Python.
 - `build`: the package for the test to build. The command `nix build .#<test>` can build this package directly without starting a benchmark.
 - `flake`: Folder with `flake.nix` inside. The client serves it as a git repository. `FLAKE_URLS` contains the address of each repository. The file `benchmark.json` next to `flake.nix` contains the selected input and the system.
-- `repositoryCount`: number of these git repositories, 1 by default. Tools build all of them at the same time. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
+- `repositoryNames`: names of these git repositories, `[ "flake1" ]` by default. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest
 - `knownLimits`: What the results don't show
-- `steps`: Python file with 3 functions
+- `features`: Nix features that the test checks, with the text for the table on the website. A test needs `metrics`, `features` or both.
+- `steps`: Python file, or a list of Python files, with 3 functions
 
 Each function receives the selected input as an argument. They run in this order, each measurement in new virtual machines.
 
@@ -57,6 +70,10 @@ The website shows every test folder automatically. The graphs appear after the f
 - Every machine is a Python variable with that name (example: `client.succeed("command")`). All methods appear in the NixOS manual.
 - `save_elapsed_seconds(metric)`: time the `with` block
 - `save_metric_value(metric, value)`: store any other numeric value
+- `save_feature_support(feature, error, partial_reason)`: store the error text of a feature, or `None` if the tool supports it. The website shows a yellow check mark for features with a `partial_reason`.
+- `commit_new_input(repository_name, changed_keys)`: change the input of a flake and commit it, so tools evaluate the flake again
+- `run_client_command_with_timeout(command, timeout_seconds)`: run a command of the tool on the client. A failure raises `ToolFailure`.
+- `ToolFailure(reason)`: error for a failure of the tool. A feature test shows it as unsupported. All other errors make the measurement fail.
 - `running_vms_for_machine_name(name)`: all virtual machines of one entry in `machines`, for example all builders
 - `wait_for_condition(function)`: repeat a function until the return value is true
 - `call_api_from_vm(url, method, body, headers)`: send a JSON request from the client
@@ -68,6 +85,6 @@ Both Python files go through a Nix check during the command build. Missing funct
 - `nix run .#scheduler-hydra-build-chain -- --size single`: one measurement of the tool and one of its duplicate
 - `nix run .#scheduler-hydra-build-chain -- --interactive hydra`: start the machines and open a Python shell with all functions
 - `nix run .#scheduler-all-build-chain -- --parallel 6`: faster on larger computers, with lower accuracy
-- `nix flake check`: run all examples and check them
+- `nix flake check`: run all examples and check them. The virtual machines need `extra-sandbox-paths = /dev/net` in the settings of the Nix daemon.
 
 Results and the report `index.html` live in `local-results/`. Find the machine output in folder `logs/`.

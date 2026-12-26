@@ -9,7 +9,7 @@ import signal
 import subprocess
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent.benchmark_definition import MachineResources
@@ -25,6 +25,8 @@ class MeasurementResult:
     metrics: Mapping[str, object]
     failure: str | None
     machines: Mapping[str, Mapping[str, str]]
+    feature_errors: Mapping[str, str | None] = field(default_factory=dict)
+    feature_partial_reasons: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -33,9 +35,10 @@ class CpuAssignment:
     remaining_threads: Sequence[int]
 
 
-def check_virtualisation_usable(device: Path = Path("/dev/kvm")) -> None:
-    if not os.access(device, os.R_OK | os.W_OK):
-        raise RuntimeError(f"The virtual machines need read and write access to {device}.")
+def check_virtualisation_usable(devices: Sequence[Path] = (Path("/dev/kvm"), Path("/dev/net/tun"))) -> None:
+    for device in devices:
+        if not os.access(device, os.R_OK | os.W_OK):
+            raise RuntimeError(f"The virtual machines need read and write access to {device}.")
     if len(tempfile.gettempdir()) > LONGEST_TEMPORARY_DIRECTORY:
         raise RuntimeError(
             f"The path {tempfile.gettempdir()} is too long for the sockets of the virtual machines. "

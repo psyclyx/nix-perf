@@ -4,7 +4,7 @@
 import json
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from agent.benchmark_definition import Metric
@@ -19,6 +19,8 @@ class Measurement:
     repetition: int
     metrics: dict[str, float]
     failure: str | None
+    feature_errors: dict[str, str | None] = field(default_factory=dict)
+    feature_partial_reasons: dict[str, str] = field(default_factory=dict)
 
     def to_json_line(self) -> str:
         return json.dumps(asdict(self), sort_keys=True, allow_nan=False) + "\n"
@@ -31,8 +33,8 @@ def read_and_validate_measurements(path: Path) -> list[Measurement]:
             measurement = Measurement(**json.loads(line))
         except (ValueError, TypeError) as error:
             raise ValueError(f"{path}:{number}: this line is not a valid measurement ({error}).") from error
-        if bool(measurement.metrics) == bool(measurement.failure):
-            raise ValueError(f"{path}:{number}: a measurement needs either metrics or a failure.")
+        if bool(measurement.metrics or measurement.feature_errors) == bool(measurement.failure):
+            raise ValueError(f"{path}:{number}: a measurement needs either results or a failure.")
         measurements.append(measurement)
     return measurements
 
@@ -52,3 +54,12 @@ def validate_metric_values(values: Mapping[str, object], metrics: Mapping[str, M
             raise ValueError(f"The metric {name} must be a number above 0, but it is {value!r}.")
         valid[name] = float(value)
     return valid
+
+
+def validate_feature_support_results(
+    errors: Mapping[str, str | None], features: Mapping[str, str]
+) -> dict[str, str | None]:
+    if errors.keys() != features.keys():
+        different = ", ".join(sorted(errors.keys() ^ features.keys()))
+        raise ValueError(f"The checked features and the features in default.nix differ: {different}")
+    return {name: errors[name] for name in features}

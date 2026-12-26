@@ -42,7 +42,7 @@ in
     };
 
     machines = mkOption {
-      description = "Virtual machines of the test. The machine client always exists.";
+      description = "Virtual machines of the test. The machine client always exists. With multiple clients, the test scripts use the first one as client.";
       default = { };
       type = types.attrsOf (
         types.submodule {
@@ -79,7 +79,11 @@ in
       description = "Store paths, with their closures, that every virtual machine has before the measurement. A test that builds real packages puts their build inputs here: the virtual machines have no substituters.";
     };
 
-    repositoryCount = positiveOption 1 "Number of git repositories with this flake. Each repository has its own name (flake1, flake2 and so on) and its own input.";
+    repositoryNames = mkOption {
+      type = types.addCheck (types.nonEmptyListOf types.nonEmptyStr) lib.allUnique;
+      default = [ "flake1" ];
+      description = "Names of the git repositories with this flake. Each repository has its own input.";
+    };
 
     possibleInputs = mkOption {
       type = types.addCheck (types.nonEmptyListOf types.nonEmptyStr) lib.allUnique;
@@ -87,13 +91,13 @@ in
     };
 
     steps = mkOption {
-      type = types.path;
-      description = "Python file with the functions prepare, measure and check. They run in this order for every measurement.";
+      type = types.coercedTo types.path lib.singleton (types.nonEmptyListOf types.path);
+      description = "Python file, or a list of Python files, with the functions prepare, measure and check. They run in this order for every measurement.";
     };
 
     metrics = mkOption {
       description = "Metrics that the function measure saves.";
-      type = types.addCheck (types.attrsOf (
+      type = types.attrsOf (
         types.submodule {
           options = {
             unit = mkOption {
@@ -116,7 +120,14 @@ in
             };
           };
         }
-      )) (metrics: metrics != { });
+      );
+      default = { };
+    };
+
+    features = mkOption {
+      type = types.attrsOf types.nonEmptyStr;
+      default = { };
+      description = "Nix features that the function measure checks. The website shows which tool supports which feature. The attribute name identifies the feature in Python. The value is the text in the table.";
     };
 
     sizes = mkOption {

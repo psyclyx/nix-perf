@@ -9,7 +9,7 @@
       size = builtins.fromJSON (builtins.readFile ./graph_size.json);
     in
     {
-      hydraJobs.graph = (import ./dependency_graph.nix).mkGraphRoot (
+      hydraJobs.job = (import ./dependency_graph.nix).mkGraphRoot (
         size
         // {
           inherit (selected) system;
