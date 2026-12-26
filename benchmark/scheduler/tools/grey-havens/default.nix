@@ -16,6 +16,7 @@ let
   keys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
   mungeKey = "nix-perf-munge-key-only-for-benchmark-machines-0000";
   jwtKey = "nix-perf-jwt-key-only-for-benchmark-machines-0000";
+  databasePassword = "nix-perf-database-password-only-for-benchmark-machines";
 
   # Slurm expects the same slurm.conf on every machine: the controller, the
   # node list and the partition come from the test's builders.
@@ -34,10 +35,14 @@ let
         partitionName = [
           "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE State=UP"
         ];
-        # The REST API authenticates with JWT. The scheduler looks at the
-        # queue every second, like the Hydra queue runner in this benchmark.
+        # The REST API authenticates with JWT. The plugin reads the state of
+        # its jobs from the accounting daemon, which runs on the server. The
+        # scheduler looks at the queue every second, like the Hydra queue
+        # runner in this benchmark.
         extraConfig = ''
           AuthAltTypes=auth/jwt
+          AccountingStorageType=accounting_storage/slurmdbd
+          AccountingStorageHost=server
           SchedulerParameters=sched_interval=1,bf_interval=1
         '';
       };
@@ -57,8 +62,38 @@ in
         server.enable = true;
         rest.enable = true;
         enableStools = true;
+        dbdserver = {
+          enable = true;
+          storagePassFile = "${pkgs.writeText "nix-perf-database-password" databasePassword}";
+          # The REST daemon passes the JWT of the plugin on to the accounting daemon.
+          extraConfig = ''
+            AuthAltTypes=auth/jwt
+            AuthAltParameters=jwt_key=/var/spool/slurmctld/jwt_hs256.key
+          '';
+        };
       };
       systemd.tmpfiles.rules = [ "f /var/spool/slurmctld/jwt_hs256.key 0400 slurm slurm - ${jwtKey}" ];
+      # The controller registers the cluster with the accounting daemon when it starts.
+      systemd.services.slurmctld = {
+        after = [ "slurmdbd.service" ];
+        wants = [ "slurmdbd.service" ];
+      };
+
+      services.mysql = {
+        enable = true;
+        package = pkgs.mariadb;
+        initialScript = pkgs.writeText "nix-perf-database-init.sql" ''
+          CREATE USER 'slurm'@'localhost' IDENTIFIED BY '${databasePassword}';
+          GRANT ALL PRIVILEGES ON slurm_acct_db.* TO 'slurm'@'localhost';
+        '';
+        ensureDatabases = [ "slurm_acct_db" ];
+        ensureUsers = [
+          {
+            name = "slurm";
+            ensurePermissions."slurm_acct_db.*" = "ALL PRIVILEGES";
+          }
+        ];
+      };
 
       environment = {
         systemPackages = [ pkgs.gitMinimal ];

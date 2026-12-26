@@ -24,9 +24,14 @@ def finished_builds() -> list[str]:
 
 
 def wait_for_ci_and_builder() -> None:
+    server.wait_for_unit("slurmdbd.service")
+    server.wait_for_open_port(6819)
     server.wait_for_unit("slurmctld.service")
     server.wait_for_unit("slurmrestd.service")
     server.wait_for_open_port(6820)
+    # The plugin reads the state of its jobs from the accounting daemon, which
+    # knows them once the controller has registered the cluster.
+    server.wait_until_succeeds("sacctmgr --noheader --parsable2 list cluster format=cluster | grep -q .")
     for builder in running_vms_for_machine_name("builder"):
         builder.wait_for_unit("slurmd.service")
         builder.wait_for_unit("nix-daemon.socket")
