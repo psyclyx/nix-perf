@@ -308,6 +308,9 @@ async def run_machine_set_on_aws(
     seconds = int((minutes - COPY_BEFORE_SHUTDOWN_MINUTES) * 60 - uptime)
     service = ["systemd-run", "--unit=nix-perf", "--remain-after-exit", "--setenv=HOME=/root"]
     service += [f"--property=RuntimeMaxSec={seconds}", "--property=KillMode=mixed"]
+    # The Nix client keeps file descriptors for every derivation it builds at once; on a
+    # metal host with max-jobs=auto that exceeds the default limit of 1024 of a unit.
+    service += ["--property=LimitNOFILE=1048576"]
     service += [f"--setenv=TMPDIR={WORK_DIRECTORY}/tmp", "--setenv=PATH=/run/current-system/sw/bin"]
     await machine.run(shlex.join([*service, *benchmark_command]))
     print(f"Machine set {machine_set + 1}: measuring", flush=True)
