@@ -1,3 +1,28 @@
 # Evaluators
 
-A comparison of programs that evaluate Nix code. The tools have no configuration yet. No tests exist.
+A comparison of programs that evaluate Nix code.
+
+## Tools
+
+- `nix`: `nix path-info --derivation`, because `nix eval` doesn't use the evaluation cache
+- `nix-eval-jobs`: Nix with many parallel workers
+- `gradient`: a Gradient server with one worker. The tasks only evaluate and don't build. The worker has the sizes that the Gradient guide [Tune Evaluation Speed](https://github.com/wavelens/gradient/blob/main/docs/src/guides/tune-evaluations.md) recommends for 8 CPU cores and 32 GB of memory. It restarts evaluation processes above 2 GiB. The default of `nix-eval-jobs`, `iets` and `evix` is 4 GiB.
+- `iets`: `iets build --no-build`, because `iets eval-jobs` doesn't use the evaluation cache. It never falls back to Nix.
+- `evix`: `evix eval` with its daemon. The option `--replay` repeats an earlier result without a check for changes, so the test adds the commit to the address of the flake.
+
+Tools with a worker option get one worker for each CPU core. They all write .drv files through the Nix daemon and the command line tools run as a normal user. `flake.lock` pins the versions and the report shows them.
+
+## Tests
+
+- `derivation-graph-write-speed`: one package with 10,000 new dependencies
+- `ifd-import-speed`: one package that imports 500 files from other builds, 50 of them one after another
+- `shared-dependency-evaluation-speed`: 20,000 jobs that share 20,000 dependencies, and 20,000 jobs with one dependency of their own each. The difference shows how much work parallel workers repeat.
+- `tool-feature-support`: a table that shows which tool supports which Nix feature
+
+`derivation-graph-write-speed` and `ifd-import-speed` evaluate the same flake three times. First everything is new. Then nothing has changed, which shows if a tool has an evaluation cache. Last, only the upper half of the graph is new and the .drv files of the lower half exist already. Before that, each tool evaluates a different version of the flake once, so the first start of the program doesn't count.
+
+All graphs work at any size. The arguments at the top of each `default.nix` set it.
+
+The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the table.
+
+All tests use one machine with 8 CPU cores and 48 GiB of memory.
