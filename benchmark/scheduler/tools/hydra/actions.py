@@ -89,34 +89,30 @@ def enable_local_builds_and_wait_for_ci() -> None:
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
-    jobset_path = f"/jobset/benchmark/{repository_name}"
+    def read_jobset_status() -> dict[str, Any]:
+        [status] = [status for status in read_jobset_statuses() if status["name"] == repository_name]
+        return status
 
-    def read_evaluations() -> list[dict[str, Any]]:
-        evaluations: list[dict[str, Any]] = call_hydra(f"{jobset_path}/evals")["evals"]
-        return evaluations
-
-    previous_check = call_hydra(jobset_path)["lastcheckedtime"]
-    previous_evaluations = [evaluation["id"] for evaluation in read_evaluations()]
+    previous_check = read_jobset_status()["lastcheckedtime"]
     call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
 
-    def finished_builds() -> list[dict[str, Any]] | None:
-        jobset = call_hydra(jobset_path)
-        if jobset["lastcheckedtime"] == previous_check:
+    def finished_jobset_status() -> dict[str, Any] | None:
+        status = read_jobset_status()
+        if status["lastcheckedtime"] == previous_check:
             return None
-        if error := jobset["errormsg"] or jobset["fetcherrormsg"]:
-            raise ToolFailure(error)
-        for evaluation in read_evaluations():
-            if evaluation["id"] not in previous_evaluations:
-                builds = [call_hydra(f"/build/{build}") for build in evaluation["builds"]]
-                return builds if builds and all(build["finished"] for build in builds) else None
-        return None
+        has_finished = status["nrtotal"] > 0 and status["nrscheduled"] == 0
+        return status if has_finished or has_error(status) else None
 
     try:
-        builds = wait_for_condition(finished_builds, timeout_seconds)
+        status = wait_for_condition(finished_jobset_status, timeout_seconds)
     except TimeoutError as error:
         raise ToolFailure(f"Hydra had {error}.") from error
-    failed_builds = [build for build in builds if build["buildstatus"] != 0]
-    if failed_builds:
+    if has_error(status):
+        jobset = call_hydra(f"/jobset/benchmark/{repository_name}")
+        raise ToolFailure(jobset["errormsg"] or jobset["fetcherrormsg"])
+    if status["nrfailed"] > 0:
+        builds = call_hydra(f"/api/latestbuilds?nr=100&project=benchmark&jobset={repository_name}")
+        failed_builds = [build for build in builds if build["buildstatus"] != 0]
         raise ToolFailure(f"Hydra reported a failure: {failed_builds}")
 
 

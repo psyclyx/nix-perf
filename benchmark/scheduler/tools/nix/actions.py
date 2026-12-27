@@ -38,7 +38,8 @@ def enable_local_builds_and_wait_for_ci() -> None:
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
     server.succeed(f"nix flake prefetch --refresh {FLAKE_URLS[repository_name]}")
-    command = f"nix build --no-link {FLAKE_URLS[repository_name]}#hydraJobs.job 2>&1"
+    packages = shlex.quote(f'(builtins.getFlake "{FLAKE_URLS[repository_name]}").hydraJobs')
+    command = f"nix build --impure --no-link --expr {packages} 2>&1"
     status, output = server.execute(command, timeout=dt.timedelta(seconds=timeout_seconds))
     if status != 0:
         raise ToolFailure(output or f"exit status {status}")

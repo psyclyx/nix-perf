@@ -33,16 +33,14 @@ def wait_for_connected_workers(worker_count: int) -> None:
 def evaluate_repository(repository_name: str, timeout_seconds: float) -> str:
     evaluation: str = call_gradient(f"/tasks/benchmark/{repository_name}/evaluate", "POST", {})["id"]
 
-    def finished_evaluation() -> dict[str, Any] | None:
-        details: dict[str, Any] = call_gradient(f"/evals/{evaluation}")
-        return details if details["status"] in ("Completed", "Failed", "Aborted") else None
-
+    finished_evaluation = f"/tasks/benchmark/{repository_name}/evaluations?evaluation_ids={evaluation}&status=terminal"
     try:
-        details = wait_for_condition(finished_evaluation, timeout_seconds)
+        [summary] = wait_for_condition(lambda: call_gradient(finished_evaluation), timeout_seconds)
     except TimeoutError as error:
         call_gradient(f"/evals/{evaluation}", "POST", {"method": "abort"})
         raise ToolFailure(f"The Gradient evaluation had {error}.") from error
-    if details["status"] != "Completed":
+    if summary["status"] != "Completed":
+        details = call_gradient(f"/evals/{evaluation}")
         messages = [message["message"] for message in call_gradient(f"/evals/{evaluation}/messages")]
         logs = [
             call_gradient(f"/builds/{build['id']}/log?format=plain")
