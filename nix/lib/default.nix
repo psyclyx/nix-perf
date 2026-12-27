@@ -151,6 +151,24 @@ let
         } > $out/result_size.json
       '';
 
+    writeModuleOptionCountsJobFlakeRepo =
+      {
+        pkgs,
+        moduleCount,
+        optionsPerGroup,
+        optionGroupCountsByRepo,
+      }:
+      pkgs.runCommand "generated-option-values-job-flake" { } ''
+        mkdir $out
+        cp ${./generated_option_values_job_flake/flake.nix} $out/flake.nix
+        cp -r ${pkgs.path + "/lib"} $out/lib
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON { inherit moduleCount optionsPerGroup optionGroupCountsByRepo; }
+          )
+        } > $out/module_option_group_counts.json
+      '';
+
     writeSelfSourceJobFlake =
       pkgs:
       pkgs.runCommand "self-source-job-flake" { } ''
