@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-041324-scheduler-dispatch-mirror-1",
+  "source": "aws-trial",
+  "size": "single",
+  "random_value": "12705b72b3536671c888f92eecfacb4477e6f1e4ccc5d1e1af0af9d22ec42292",
+  "revision": "e71c8bf70d7041242e02a14fd5942a8904642b1a",
+  "commit_time": 1798342261,
+  "app": "scheduler-grey-havens-dispatch-mirror-1",
+  "started": "2026-12-27T05:02:53Z",
+  "finished": "2026-12-27T07:17:00Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

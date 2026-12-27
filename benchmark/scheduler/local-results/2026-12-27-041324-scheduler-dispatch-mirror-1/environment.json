@@ -1,0 +1,68 @@
+{
+  "0": {
+    "architecture": "aarch64",
+    "cpu_frequency_governor": null,
+    "cpu_model": "aarch64",
+    "cpu_threads": 64,
+    "kernel": "6.12.80",
+    "load_average_at_start": 1.79,
+    "machine_type": "c6gd.metal",
+    "memory_gib": 126,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "grey-havens": {
+        "builder1": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/njqaflyd0gfmn5sh7mvx4zb9h9s91slb-nixos-system-builder1-test"
+        },
+        "builder2": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qvy00vd97vn8hxp3fghgvmyd62isp3zm-nixos-system-builder2-test"
+        },
+        "builder3": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sir05mbdwgkfbdzy4l1ibhv6dg7gdi19-nixos-system-builder3-test"
+        },
+        "builder4": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qp5xlc0vgnnlqgri9xnfy57g7ln9jvms-nixos-system-builder4-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/84zi9m666bpfzmdd7hbsxxlqc9cmrgra-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/r6fc6rzc5xyl9z9ww3kwpkpb8nyvs18m-nixos-system-server-test"
+        }
+      },
+      "grey-havens-duplicate": {
+        "builder1": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/njqaflyd0gfmn5sh7mvx4zb9h9s91slb-nixos-system-builder1-test"
+        },
+        "builder2": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qvy00vd97vn8hxp3fghgvmyd62isp3zm-nixos-system-builder2-test"
+        },
+        "builder3": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sir05mbdwgkfbdzy4l1ibhv6dg7gdi19-nixos-system-builder3-test"
+        },
+        "builder4": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qp5xlc0vgnnlqgri9xnfy57g7ln9jvms-nixos-system-builder4-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/84zi9m666bpfzmdd7hbsxxlqc9cmrgra-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/r6fc6rzc5xyl9z9ww3kwpkpb8nyvs18m-nixos-system-server-test"
+        }
+      }
+    }
+  }
+}
