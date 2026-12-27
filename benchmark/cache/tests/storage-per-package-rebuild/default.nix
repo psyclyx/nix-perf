@@ -6,8 +6,8 @@ let
   storage = import ../../cache_storage.nix { inherit pkgs lib; };
 in
 {
-  name = "Cache Growth After Rebuilds Test";
-  description = "Upload 1 GiB of real packages and 3 rebuilds of them. In the rebuilds only the store paths inside the files are different, like after a change of a dependency. The results show how much storage the first upload and every rebuild need.";
+  name = "Storage Needed After Rebuilds Test";
+  description = "Upload many packages with a total size of 1 GiB to a binary cache. Then upload three rebuilds of all these packages. The rebuilds differ only in the store paths inside the files. The results show the storage needed for the first upload and the additional storage for each rebuild.";
   steps = [
     ../../cache_benchmark_setup.py
     ./upload_rebuild_and_read_storage_steps.py
