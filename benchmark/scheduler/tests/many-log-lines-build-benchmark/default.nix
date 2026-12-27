@@ -38,8 +38,14 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    microseconds_per_log_line.unit = "µs/line";
-    server_cpu_microseconds_per_log_line.unit = "µs/line";
+    microseconds_per_log_line = {
+      unit = "µs/line";
+      relevanceDescription = "Compilers and test suites print many lines. A CI system that stores them slowly makes the build itself wait.";
+    };
+    server_cpu_microseconds_per_log_line = {
+      unit = "µs/line";
+      relevanceDescription = "The server receives the logs of all builders. A high value limits how many builds with long logs can run at the same time.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 10;

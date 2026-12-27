@@ -20,6 +20,7 @@ from agent.result_folders import (
 )
 from conftest import MakeRun
 from website.build_website import BenchmarkType, build_website, load_benchmark_types
+from website.build_website import TestDescription as DescribedTest
 from website.category_overview_page import mark_top_two_tools
 from website.run_report import write_run_html_report
 
@@ -431,10 +432,54 @@ def test_overview_marks_agree_with_the_comparison_of_each_input(tmp_path: Path, 
     assert "<strong>" in gradient and "<u>" in hydra
 
 
-def test_tools_without_a_clear_order_share_a_mark() -> None:
-    pairs = {("a", "c"), ("a", "d"), ("b", "d"), ("a", "e"), ("b", "e"), ("c", "e"), ("d", "e")}
-    marks = mark_top_two_tools(["a", "b", "c", "d", "e"], pairs)
-    assert marks == {"a": "best", "b": "best", "c": "second-best", "d": "second-best"}
+@pytest.mark.parametrize(
+    ("better", "close", "expected"),
+    [
+        (["ab", "ac", "bc"], [], {"a": "best", "b": "second-best"}),
+        (["ab", "ac"], ["bc"], {"a": "best", "b": "second-best", "c": "second-best"}),
+        (["ac", "bc"], ["ab"], {"a": "best", "b": "best"}),
+        (["ab", "ac"], [], {"a": "best"}),
+        (["ac", "bc"], [], {}),
+        ([], ["ab", "ac", "bc"], {}),
+        ([], [], {}),
+    ],
+)
+def test_marks_need_a_clear_order_and_close_tools_share_them(
+    better: list[str], close: list[str], expected: dict[str, str]
+) -> None:
+    pairs = {(pair[0], pair[1]) for pair in [*better, *close, *(pair[::-1] for pair in close)]}
+    assert mark_top_two_tools("abc", pairs) == expected
+
+
+def test_overview_leaves_unclear_comparisons_unmarked(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS)
+    measurements = [
+        replace(item, metrics={"seconds": (0.5, 2.0, 4.0)[item.machine_set] if item.tool == "hydra" else 1.0})
+        for item in run.measurements
+    ]
+    replace(run, measurements=measurements).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert overview_rows(tmp_path / "site") == [["1.00", "2.00"]]
+
+
+def test_pages_explain_why_a_value_is_important(tmp_path: Path, make_run: MakeRun) -> None:
+    metric = {"unit": "s", "better": "lower", "smallest_relevant_difference": 0.05}
+    changes = {"metrics": {"seconds": {**metric, "relevance_description": "Everybody <waits>."}}}
+    make_run(SECONDS, changes=changes).write(tmp_path / "explained")
+    make_run(SECONDS).write(tmp_path / "older")
+    for name, count in (("explained", 1), ("older", 0)):
+        site = tmp_path / f"site-{name}"
+        build_website(TYPES, tmp_path / "none", site, [tmp_path / name])
+        assert (site / "scheduler/index.html").read_text().count("Everybody &lt;waits&gt;.") == count
+
+
+def test_unmeasured_and_older_results_use_the_current_explanation(tmp_path: Path, make_run: MakeRun) -> None:
+    tests = {test: DescribedTest(test, "Builds.", {"seconds": "Everybody waits."}) for test in ("chain", "wide")}
+    make_run(SECONDS).write(tmp_path / "run")
+    types = {"scheduler": BenchmarkType(["gradient", "hydra"], tests)}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    for page in ("index.html", "chain/index.html", "wide/index.html"):
+        assert "Everybody waits." in (tmp_path / "site/scheduler" / page).read_text()
 
 
 def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: MakeRun) -> None:

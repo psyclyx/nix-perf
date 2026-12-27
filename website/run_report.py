@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +10,10 @@ from website.comparison_page_json import SOURCE_LABELS, run_to_page_json
 from website.render_pages import copy_page_assets, render_page
 
 RAW_FILES = ("measurements.jsonl", "run.json", "definition.json", "environment.json")
+FEATURE_SUPPORT_RELEVANCE = (
+    "Flakes that need an unsupported Nix feature fail in this tool. "
+    "More supported features mean fewer changes to existing flakes."
+)
 
 
 def repeat_run_command(run: RunDescription) -> str | None:
@@ -61,6 +65,7 @@ def write_run_html_report(
     breadcrumbs: Sequence[tuple[str, str]] = (),
     raw_files_folder: str = "",
     other_runs: Sequence[RunDescription] = (),
+    relevance_descriptions: Mapping[str, str] | None = None,
 ) -> None:
     benchmark = run.benchmark
     measurements = [measurement for measurement in run.measurements if measurement.tool in benchmark.tools]
@@ -76,7 +81,8 @@ def write_run_html_report(
             name=name or benchmark.name,
             breadcrumbs=breadcrumbs,
             source_labels=SOURCE_LABELS,
-            page_data=run_to_page_json(run, type_tools),
+            page_data=run_to_page_json(run, type_tools, relevance_descriptions or {}),
+            feature_support_relevance=FEATURE_SUPPORT_RELEVANCE,
             feature_rows=feature_rows,
             feature_errors=[
                 (row["label"], tool, reason)

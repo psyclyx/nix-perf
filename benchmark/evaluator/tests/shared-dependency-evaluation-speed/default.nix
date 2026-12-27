@@ -32,16 +32,17 @@
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics =
-    lib.genAttrs
-      [
-        "ms_per_derivation_separate_dependencies"
-        "ms_per_derivation_shared_dependencies"
-        "cpu_ms_per_derivation_separate_dependencies"
-        "cpu_ms_per_derivation_shared_dependencies"
-      ]
-      (_: {
+    lib.mapAttrs
+      (_: relevanceDescription: {
+        inherit relevanceDescription;
         unit = "ms/derivation";
-      });
+      })
+      {
+        ms_per_derivation_separate_dependencies = "Shows the speed for packages without anything in common. Compare it with the result for shared dependencies to see repeated work.";
+        ms_per_derivation_shared_dependencies = "The packages of real repositories share most of their dependencies. Tools with several workers often evaluate the same dependency once per worker, which takes longer.";
+        cpu_ms_per_derivation_separate_dependencies = "Shows the CPU time without repeated work. It is the reference for the CPU time with shared dependencies.";
+        cpu_ms_per_derivation_shared_dependencies = "A value far above the CPU time with separate dependencies means that the tool evaluates dependencies several times. This work takes CPU cores from other jobs.";
+      };
   timeoutSeconds = 7200;
   expectedMeasurementMinutes = 10;
   knownLimits = [

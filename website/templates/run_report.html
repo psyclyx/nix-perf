@@ -3,16 +3,19 @@
 {% block description %}{{ benchmark.description }}{% endblock %}
 {% block content %}
 <h1>{{ name }}</h1>
+<h2 class="short-heading">Testing setup</h2>
 <p class="description">{{ benchmark.description }}</p>
 <p class="facts">
 <span class="badge{{ " example" if run.source != "aws-published" }}">{{ source_labels[run.source] }}</span>
 {% if not run.finished %}
 <span class="badge example">Stopped early</span>
 {% endif %}
-<span>{{ measurement_count }} measurements, {{ run.started[:10] }}</span>
+<span>{{ measurement_count }} measurement{{ "s" if measurement_count != 1 }}, {{ run.started[:10] }}</span>
 </p>
 
 {% if feature_rows %}
+<h2 class="short-heading">Why it is important</h2>
+<p class="description">{{ feature_support_relevance }}</p>
 <div class="panel scroll features">
 <table>
 <thead><tr><th>Feature</th>{% for name, tool in benchmark.tools | dictsort %}<th scope="col">{{ name }}<br><small>{{ tool.version }}</small></th>{% endfor %}</tr></thead>
@@ -50,6 +53,10 @@
 <div class="controls">
 <fieldset data-place="tools" aria-label="Tools"></fieldset>
 <label>Metric<select data-place="metric"></select></label>
+</div>
+<div data-place="relevance" hidden>
+<h2 class="short-heading">Why it is important</h2>
+<p class="description"></p>
 </div>
 <p class="comparison" data-place="comparison" aria-live="polite"></p>
 <p class="check" data-place="noise"></p>

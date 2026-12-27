@@ -47,7 +47,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 
 `tests/<test>/default.nix` describes the test. All options with default values are in `nix/lib/test_options.nix`. The important ones are below.
 
-- `name` and `description`: heading and text of the test on the website
+- `name` and `description`: heading of the test on the website and the text below "Testing setup"
 - `machines.<name>`: number of virtual machines, CPU cores, memory, disk, NixOS configuration. Same for every tool. The machine `client` always exists. With multiple clients, `client` is the first one in Python.
 - `build`: the package for the test to build. The command `nix build .#<test>` can build this package directly without starting a benchmark.
 - `flake`: Folder with `flake.nix` inside. The client serves it as a git repository. `FLAKE_URLS` contains the address of each repository. The file `benchmark.json` next to `flake.nix` contains the selected input and the system.
@@ -55,7 +55,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 - `maxBuildsPerBuilder`: Number of packages that every builder can build at the same time, 32 by default. Only schedulers use this. Tools get it as a module argument with the same name.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
-- `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest
+- `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest. `relevanceDescription` says why users of the tool care about this value. The website shows it as "Why it is important".
 - `knownLimits`: What the results don't show
 - `features`: Nix features that the test checks, with the text for the table on the website. A test needs `metrics`, `features` or both.
 - `steps`: Python file, or a list of Python files, with 3 functions

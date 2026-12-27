@@ -60,14 +60,15 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics =
-    lib.genAttrs
-      [
-        "ms_per_missing_package"
-        "ms_per_missing_package_empty_web_server"
-      ]
-      (_: {
+    lib.mapAttrs
+      (_: relevanceDescription: {
+        inherit relevanceDescription;
         unit = "ms/package";
-      });
+      })
+      {
+        ms_per_missing_package = "Nix asks the cache for every new package before it builds it. This time delays every build with new packages.";
+        ms_per_missing_package_empty_web_server = "No cache can be faster than this. Only the time above this value depends on the tool.";
+      };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 10;
   knownLimits = [

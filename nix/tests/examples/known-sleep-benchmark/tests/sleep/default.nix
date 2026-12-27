@@ -10,7 +10,7 @@
     memoryMiB = 1024;
   };
   possibleInputs = map (number: "number-${toString number}") (lib.range 1 20);
-  metrics.seconds = { };
+  metrics.seconds.relevanceDescription = "This is an example. The value has no practical meaning.";
   timeoutSeconds = 60;
   knownLimits = [ "This is an example. Both tools only sleep." ];
 }

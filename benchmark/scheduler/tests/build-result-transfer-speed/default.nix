@@ -54,14 +54,19 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     build_result_transfer_mebibytes_per_second = {
+      relevanceDescription = "Every finished build goes from the builder to the server before other builders can use it. A slow transfer delays all builds that depend on a large package.";
       unit = "MiB/s";
       better = "higher";
     };
     small_file_transfer_speed = {
+      relevanceDescription = "Many packages contain thousands of small files, for example documentation or Node.js modules. Some tools need much longer for them than for one large file.";
       unit = "MiB/s";
       better = "higher";
     };
-    cpu_seconds_per_gib.unit = "s/GiB";
+    cpu_seconds_per_gib = {
+      unit = "s/GiB";
+      relevanceDescription = "The CPU time for the transfer is missing for builds.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 15;

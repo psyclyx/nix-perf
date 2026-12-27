@@ -86,8 +86,14 @@ function showComparisonSentence(metric) {
   place("comparison").textContent = `${sentence}.`;
 }
 
+function showRelevance(metric) {
+  place("relevance").hidden = !metric.relevance;
+  place("relevance").querySelector("p").textContent = metric.relevance;
+}
+
 function showNoiseCheck(metric) {
   const { sentence, passed } = metric.repeatToolNoiseCheck;
+  place("noise").hidden = !sentence;
   place("noise").textContent = sentence;
   place("noise").classList.toggle("failed", !passed);
 }
@@ -266,6 +272,7 @@ function update() {
   const metric = run.metrics[metricName];
   showComparisonSentence(metric);
   showNoiseCheck(metric);
+  showRelevance(metric);
   place("result").hidden = !selectedNames.size;
   if (!selectedNames.size) return;
   showTable(metric);

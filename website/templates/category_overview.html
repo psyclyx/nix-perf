@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{{ heading }}</h1>
 {% if measured %}
-<p class="description">Bold letters mark the best result. Underlines mark the second best result. Results that are close enough to be indistinguishable get the same mark. Rows compare only tools from the same run. Incomplete benchmarks only show a first impression, not a confirmed order.</p>
+<p class="description">Bold letters mark the best result. Underlines mark the second best result. Results too close to tell apart get the same mark. Results without a clear order get no mark. Rows compare only tools from the same run. Incomplete benchmarks only show a first impression, not a confirmed order.</p>
 {% endif %}
 <div class="panel scroll overview">
 <table>
@@ -12,7 +12,7 @@
 <tbody>
 <tr><th scope="rowgroup" colspan="{{ tools | length + 1 }}"><span><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.run.started[:10] }}</small> <small class="badge{{ " example" if test.run.source != "aws-published" }}">{{ source_labels[test.run.source] }}</small>{% if not test.run.finished %} <small class="badge example">Stopped early</small>{% endif %}</span></th></tr>
 {% for row in test.rows %}
-<tr><th scope="row">{{ row.label }} <small>{{ row.unit }}, {{ row.better }} is better</small></th>
+<tr><th scope="row">{{ row.label }}{% if row.relevance %}&nbsp;<button type="button" class="relevance" aria-label="Why it is important">?<span role="tooltip">{{ row.relevance }}</span></button>{% endif %} <small>{{ row.unit }}, {{ row.better }} is better</small></th>
 {% for tool in tools %}
 {% set cell = row.cells[tool] if tool in row.cells else none %}
 <td class="number">{% if not cell %}-{% elif cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}</td>

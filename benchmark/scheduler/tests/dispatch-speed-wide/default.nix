@@ -34,8 +34,14 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    milliseconds_per_build.unit = "ms/build";
-    milliseconds_per_build_including_evaluation.unit = "ms/build";
+    milliseconds_per_build = {
+      unit = "ms/build";
+      relevanceDescription = "Large package sets have many packages that can build at the same time. If the CI system starts them too slowly, builders have nothing to do.";
+    };
+    milliseconds_per_build_including_evaluation = {
+      unit = "ms/build";
+      relevanceDescription = "Shows the whole wait after a commit, from the start of the evaluation to the last finished build.";
+    };
   };
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 8 * 60;

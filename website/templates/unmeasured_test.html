@@ -3,7 +3,16 @@
 {% block description %}{{ test_description }}{% endblock %}
 {% block content %}
 <h1>{{ name }}</h1>
+<h2 class="short-heading">Testing setup</h2>
 <p class="description">{{ test_description }}</p>
+{% if relevance_descriptions %}
+<h2 class="short-heading">Why it is important</h2>
+<dl class="description">
+{% for metric, relevance in relevance_descriptions | dictsort %}
+<dt>{{ metric.replace("_", " ") }}</dt><dd>{{ relevance }}</dd>
+{% endfor %}
+</dl>
+{% endif %}
 <h2>No results yet</h2>
 <section class="panel">
 <p>Run this test:</p>

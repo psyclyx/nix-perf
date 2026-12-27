@@ -10,8 +10,8 @@
 let
   clientCount = 16;
   storage = import ../../cache_storage.nix { inherit pkgs lib; };
-  rate = unit: {
-    inherit unit;
+  rate = unit: relevanceDescription: {
+    inherit unit relevanceDescription;
     better = "higher";
   };
 in
@@ -52,10 +52,10 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    uploads_per_second = rate "uploads/s";
-    requests_per_second = rate "requests/s";
-    uploads_per_second_during_requests = rate "uploads/s";
-    requests_per_second_during_uploads = rate "requests/s";
+    uploads_per_second = rate "uploads/s" "Large CI systems finish many small builds at the same time. If the cache accepts them too slowly, other machines wait for these builds.";
+    requests_per_second = rate "requests/s" "Decides how many machines can use the cache at the same time before their requests have to wait.";
+    uploads_per_second_during_requests = rate "uploads/s" "A cache receives new packages while others request packages. A value far below the uploads alone means that users of the cache slow down CI jobs.";
+    requests_per_second_during_uploads = rate "requests/s" "A cache answers requests while CI jobs upload packages. A value far below the requests alone means that uploads slow down all users of the cache.";
   };
   timeoutSeconds = 4 * 3600;
   expectedMeasurementMinutes = 60;

@@ -28,8 +28,14 @@
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    peak_eval_memory_increase_mib.unit = "MiB";
-    max_mem_increase_kib_per_extra_derivation.unit = "KiB/derivation";
+    peak_eval_memory_increase_mib = {
+      unit = "MiB";
+      relevanceDescription = "The machine needs this much free memory. Evaluation can slow down or stop without it.";
+    };
+    max_mem_increase_kib_per_extra_derivation = {
+      unit = "KiB/derivation";
+      relevanceDescription = "Shows how the memory use grows with a repository. Multiply it by your number of packages to estimate the memory you need.";
+    };
   };
   timeoutSeconds = 7200;
   expectedMeasurementMinutes = 10;

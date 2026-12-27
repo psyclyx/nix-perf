@@ -37,16 +37,27 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     upload_mib_per_second = {
+      relevanceDescription = "Uploads of compilers, disk images and other large packages depend on this speed. Other machines can use a new build only after its upload.";
       unit = "MiB/s";
       better = "higher";
     };
     download_mib_per_second = {
+      relevanceDescription = "Decides how long every machine waits for compilers, disk images and other large packages.";
       unit = "MiB/s";
       better = "higher";
     };
-    upload_cpu_seconds_per_gib.unit = "s/GiB";
-    download_cpu_seconds_per_gib.unit = "s/GiB";
-    download_percent_of_package_size.unit = "%";
+    upload_cpu_seconds_per_gib = {
+      unit = "s/GiB";
+      relevanceDescription = "Uploads often run on the machine that builds. The CPU time they use is missing for builds.";
+    };
+    download_cpu_seconds_per_gib = {
+      unit = "s/GiB";
+      relevanceDescription = "A high CPU use slows down small machines and limits how many downloads a cache server can handle at once.";
+    };
+    download_percent_of_package_size = {
+      unit = "%";
+      relevanceDescription = "Smaller downloads are faster on slow connections and lower the network costs of the cache.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 5;

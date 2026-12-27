@@ -120,6 +120,10 @@ in
               default = 0.05;
               description = "Differences below this share do not matter in practice. 0.05 means 5%.";
             };
+            relevanceDescription = mkOption {
+              type = types.nonEmptyStr;
+              description = "Why users of the tool care about this value. The website shows this text as \"Why it is important\".";
+            };
           };
         }
       );

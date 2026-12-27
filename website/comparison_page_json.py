@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from statistics import median
 from typing import Any
 
@@ -46,7 +46,7 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
             return f"No clear difference between {first} and {second}"
 
 
-def write_noise_sentence(noise: ToolComparison, metric: Metric) -> str:
+def write_noise_sentence(noise: ToolComparison, metric: Metric) -> str | None:
     limit = f"{metric.smallest_relevant_difference:.0%}"
     match noise.statement:
         case ComparisonStatement.NO_RELEVANT_DIFFERENCE:
@@ -54,7 +54,7 @@ def write_noise_sentence(noise: ToolComparison, metric: Metric) -> str:
         case ComparisonStatement.FAILED_MEASUREMENTS:
             return "No noise check: some of its measurements failed or are missing."
         case ComparisonStatement.SINGLE_MACHINE_SET:
-            return "No noise check: this run has only one machine set."
+            return None
         case _:
             return (
                 f"Noise check failed: {noise.first_tool} against itself gives "
@@ -101,7 +101,9 @@ def tool_metric_summary(
     }
 
 
-def run_to_page_json(run: LoadedRun, type_tools: Collection[str]) -> dict[str, Any]:
+def run_to_page_json(
+    run: LoadedRun, type_tools: Collection[str], relevance_descriptions: Mapping[str, str]
+) -> dict[str, Any]:
     benchmark = run.benchmark
     positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *benchmark.tools}), start=1)}
     comparisons = run.compare_tools()
@@ -130,6 +132,7 @@ def run_to_page_json(run: LoadedRun, type_tools: Collection[str]) -> dict[str, A
             name: {
                 "unit": metric.unit,
                 "better": metric.better,
+                "relevance": relevance_descriptions.get(name, metric.relevance_description),
                 "smallestRelevantDifference": metric.smallest_relevant_difference,
                 "tools": {
                     tool: tool_metric_summary(tool, own, name, metric, name not in passed_metrics)

@@ -36,8 +36,11 @@ in
   };
   possibleInputs = map (lib.removePrefix "package-links/") (lib.attrNames packageLinks);
   metrics = {
-    seconds = { };
-    client_received_megabytes.unit = "MB";
+    seconds.relevanceDescription = "All CI jobs and all developer machines wait for this download before work can begin.";
+    client_received_megabytes = {
+      unit = "MB";
+      relevanceDescription = "Smaller downloads mean shorter waits on slow connections and lower network costs for the cache.";
+    };
   };
   timeoutSeconds = 1800;
   expectedMeasurementMinutes = 5;

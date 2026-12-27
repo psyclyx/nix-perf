@@ -33,10 +33,22 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    ms_per_cached_package.unit = "ms/package";
-    ms_per_cached_package_with_20_ms_network_delay.unit = "ms/package";
-    ms_per_upload_command_with_one_cached_package.unit = "ms/command";
-    sent_bytes_per_cached_package.unit = "B/package";
+    ms_per_cached_package = {
+      unit = "ms/package";
+      relevanceDescription = "Most packages in a CI job are already in the cache. Every job pays this time anyway, even with nothing to upload.";
+    };
+    ms_per_cached_package_with_20_ms_network_delay = {
+      unit = "ms/package";
+      relevanceDescription = "CI machines and caches are often in different data centers. Tools that wait for many answers lose the most time there.";
+    };
+    ms_per_upload_command_with_one_cached_package = {
+      unit = "ms/command";
+      relevanceDescription = "Many CI systems start an upload after every single build. This is the time that each of these uploads takes even without new data.";
+    };
+    sent_bytes_per_cached_package = {
+      unit = "B/package";
+      relevanceDescription = "Data about packages that the cache already has brings no benefit. It only slows the upload down on slow connections.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 10;

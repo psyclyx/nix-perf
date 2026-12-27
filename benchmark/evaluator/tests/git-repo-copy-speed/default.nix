@@ -24,14 +24,15 @@
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics =
-    lib.genAttrs
-      [
-        "first_eval_us_per_file"
-        "eval_us_per_file_after_one_file_commit"
-      ]
-      (_: {
+    lib.mapAttrs
+      (_: relevanceDescription: {
+        inherit relevanceDescription;
         unit = "µs/file";
-      });
+      })
+      {
+        first_eval_us_per_file = "Nix copies the whole repository into its store before the evaluation of a flake. Large repositories wait for this copy every time.";
+        eval_us_per_file_after_one_file_commit = "Developers and CI systems evaluate after every commit. This value shows whether a change of one file costs a copy of the whole repository.";
+      };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 5;
   knownLimits = [

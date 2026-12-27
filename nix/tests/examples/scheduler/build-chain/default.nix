@@ -11,7 +11,7 @@
     builder.memoryMiB = 4096;
   };
   possibleInputs = map (number: "text-${toString number}") (lib.range 1 20);
-  metrics.seconds = { };
+  metrics.seconds.relevanceDescription = "This is an example. The value has no practical meaning.";
   timeoutSeconds = 180;
   knownLimits = [ "This is an example. Its results say nothing about the speed of the tools." ];
 }

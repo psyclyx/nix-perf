@@ -41,8 +41,14 @@ in
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    first_upload_stored_percent_of_uncompressed_package_size.unit = "%";
-    rebuild_extra_stored_percent_of_uncompressed_package_size.unit = "%";
+    first_upload_stored_percent_of_uncompressed_package_size = {
+      unit = "%";
+      relevanceDescription = "Decides the storage costs of packages that the cache sees for the first time.";
+    };
+    rebuild_extra_stored_percent_of_uncompressed_package_size = {
+      unit = "%";
+      relevanceDescription = "An update of a basic package such as glibc rebuilds thousands of packages with almost the same content. This value decides how much storage each of these updates needs.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 10;

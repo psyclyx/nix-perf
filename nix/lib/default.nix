@@ -291,6 +291,7 @@ let
           metrics = lib.mapAttrs (_: metric: {
             inherit (metric) unit better;
             smallest_relevant_difference = metric.smallestRelevantDifference;
+            relevance_description = metric.relevanceDescription;
           }) test.metrics;
           inherit (test) features;
           sizes = lib.mapAttrs (_: size: {
@@ -309,9 +310,16 @@ let
         builtins.toJSON (
           lib.genAttrs (listDirectoryNames directory) (type: {
             tools = listDirectoryNames (directory + "/${type}/tools");
-            tests = lib.genAttrs (listDirectoryNames (directory + "/${type}/tests")) (test: {
-              inherit (readTestOptions pkgs (directory + "/${type}/tests/${test}")) name description;
-            });
+            tests = lib.genAttrs (listDirectoryNames (directory + "/${type}/tests")) (
+              folder:
+              let
+                test = readTestOptions pkgs (directory + "/${type}/tests/${folder}");
+              in
+              {
+                inherit (test) name description;
+                relevance_descriptions = lib.mapAttrs (_: metric: metric.relevanceDescription) test.metrics;
+              }
+            );
           })
         )
       );

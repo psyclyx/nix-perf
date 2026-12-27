@@ -16,6 +16,7 @@ class Metric:
     unit: str
     better: Literal["lower", "higher"]
     smallest_relevant_difference: float
+    relevance_description: str = ""
 
 
 @dataclass(frozen=True)

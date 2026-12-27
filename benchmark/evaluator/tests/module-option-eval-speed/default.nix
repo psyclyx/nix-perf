@@ -38,8 +38,14 @@ in
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    elapsed_us_per_option.unit = "µs/option";
-    cpu_us_per_option_all_cores.unit = "µs/option";
+    elapsed_us_per_option = {
+      unit = "µs/option";
+      relevanceDescription = "A NixOS configuration has thousands of options. This time is part of the wait before every system update.";
+    };
+    cpu_us_per_option_all_cores = {
+      unit = "µs/option";
+      relevanceDescription = "CI systems evaluate many configurations on one machine. The CPU time decides how many of them fit, even if a tool spreads the work over many cores.";
+    };
   };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 5;

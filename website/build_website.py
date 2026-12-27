@@ -3,7 +3,7 @@
 
 import json
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent.official_run_rules import check_run_for_official_results
@@ -26,6 +26,7 @@ BENCHMARK_TYPE_HEADINGS = {"scheduler": "Scheduler", "cache": "Binary Cache", "e
 class TestDescription:
     name: str
     description: str
+    relevance_descriptions: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,14 @@ def build_website(
     for run in runs:
         benchmark = run.benchmark
         tools.setdefault(benchmark.type, set()).update(benchmark.tools)
-        tests.setdefault((benchmark.type, benchmark.test), TestDescription(benchmark.name, benchmark.description))
+        tests.setdefault(
+            (benchmark.type, benchmark.test),
+            TestDescription(
+                benchmark.name,
+                benchmark.description,
+                {name: metric.relevance_description for name, metric in benchmark.metrics.items()},
+            ),
+        )
         runs_of_tests.setdefault((benchmark.type, benchmark.test), []).append(run)
 
     copy_page_assets(output)
@@ -95,6 +103,7 @@ def build_website(
             type_name,
             type_heading(type_name),
             {str(entry["folder"]): str(entry["name"]) for entry in entries},
+            {test: item.relevance_descriptions for (name, test), item in tests.items() if name == type_name},
             {test: measured for (name, test), measured in runs_of_tests.items() if name == type_name},
             tools[type_name],
         )
@@ -130,6 +139,7 @@ def write_test_page(
                 site_root,
                 name=item.name,
                 test_description=item.description,
+                relevance_descriptions=item.relevance_descriptions,
                 command=command,
                 breadcrumbs=breadcrumbs,
             )
@@ -144,6 +154,7 @@ def write_test_page(
         breadcrumbs,
         raw_files_folder=f"{site_root}runs/{runs[0].description.name}/",
         other_runs=[run.description for run in runs[1:]],
+        relevance_descriptions=item.relevance_descriptions,
     )
     for run in runs:
         folder = output / "runs" / run.description.name
@@ -157,4 +168,5 @@ def write_test_page(
             tools,
             item.name,
             [*breadcrumbs, (item.name, f"{type_name}/{test}/index.html")],
+            relevance_descriptions=item.relevance_descriptions,
         )

@@ -28,15 +28,16 @@ in
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics =
-    lib.genAttrs
-      [
-        "first_eval_ms_per_derivation"
-        "second_eval_ms_per_derivation"
-        "ms_per_derivation_lower_half_known"
-      ]
-      (_: {
+    lib.mapAttrs
+      (_: relevanceDescription: {
+        inherit relevanceDescription;
         unit = "ms/derivation";
-      });
+      })
+      {
+        first_eval_ms_per_derivation = "A change to a basic package creates new .drv files for all packages that depend on it. No build can start before the evaluator has written them.";
+        second_eval_ms_per_derivation = "CI systems often evaluate code that hasn't changed. Tools with an evaluation cache finish at once. Other tools repeat all the work.";
+        ms_per_derivation_lower_half_known = "Most commits change only some packages. This value shows how much time a tool saves if it already knows half of them.";
+      };
   timeoutSeconds = 7200;
   expectedMeasurementMinutes = 5;
   knownLimits = [

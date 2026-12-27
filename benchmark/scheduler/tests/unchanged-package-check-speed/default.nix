@@ -32,7 +32,10 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics.milliseconds_per_unchanged_job.unit = "ms/package";
+  metrics.milliseconds_per_unchanged_job = {
+    unit = "ms/package";
+    relevanceDescription = "Most commits change only a few packages, but the CI system checks all of them. In a large repository, every commit waits for these checks.";
+  };
   timeoutSeconds = 2 * 3600;
   expectedMeasurementMinutes = 25;
   knownLimits = [

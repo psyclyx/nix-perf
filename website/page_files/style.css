@@ -57,6 +57,9 @@ p, li { max-width: 70ch; }
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-bottom: 0.75rem; font-size: 0.925rem; }
 .breadcrumbs a + a::before { content: "/"; display: inline-block; margin-right: 0.5rem; color: var(--quiet); }
 .description { margin: 0.5rem 0 0; color: var(--quiet); }
+.short-heading { margin: 1.25rem 0 0; font-size: 1rem; }
+.short-heading + .description { margin-top: 0.25rem; }
+[data-place="relevance"] { margin-bottom: 1.5rem; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; max-width: none; margin: 1rem 0 0; color: var(--quiet); font-size: 0.925rem; }
 .badge, .tests .badge { background: var(--band); color: var(--text); border-radius: 1rem; padding: 0.1rem 0.7rem; font-size: 0.85rem; font-weight: 500; }
 .badge.example, .tests .example { background: var(--notice); }
@@ -83,6 +86,7 @@ select { margin-left: 0.5rem; max-width: 100%; }
 .marker { flex: none; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.55em; border-radius: 50%; background: var(--marker); }
 
 .comparison { margin: 0; font-size: 1.1rem; font-weight: 550; }
+.comparison:has(+ [hidden]) { margin-bottom: 1.25rem; }
 .check { position: relative; margin: 0.25rem 0 1.25rem; padding-left: 1.4rem; color: var(--quiet); }
 .check::before { content: "✓"; position: absolute; left: 0; font-weight: 700; }
 .check::before, .supported { color: light-dark(#007a14, #35c94b); }
@@ -105,7 +109,7 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .overview { margin-top: 1.75rem; }
 .overview table { border-collapse: separate; border-spacing: 0; border-block: 2px solid var(--text); }
 .overview :is(th, td) { border: 0; padding-block: 0.3rem; color: var(--text); }
-.overview thead { position: sticky; top: 0; z-index: 1; }
+.overview thead { position: sticky; top: 0; z-index: 2; }
 .overview thead th { padding-block: 0.6rem; font-weight: 600; background: var(--panel); box-shadow: inset 0 -1px var(--text); }
 .overview tbody tr:first-child > * { padding-top: 0.8rem; }
 .overview tbody + tbody tr:first-child > * { border-top: 1px solid var(--edge); }
@@ -118,6 +122,10 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .overview [colspan] > span { position: sticky; left: 0; }
 .overview [colspan] > span small { display: inline-block; margin-left: 0.4rem; }
 .overview thead th:first-child, .overview tbody th[scope="row"]:not([colspan]) { position: sticky; left: 0; background: var(--panel); }
+.overview tbody th:is(:hover, :focus-within) { z-index: 1; }
+.relevance { width: 1.1rem; height: 1.1rem; margin-left: 0.25rem; padding: 0; border: 1px solid var(--quiet); border-radius: 50%; background: none; color: var(--quiet); font-size: 0.7rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
+.relevance [role="tooltip"] { display: none; position: absolute; left: 0; top: 100%; width: min(22rem, 100vw - 4.25rem); padding: 0.7rem 0.9rem; border-radius: 0.5rem; background: var(--text); color: var(--panel); font-size: 0.875rem; font-weight: 400; line-height: 1.45; text-align: left; }
+.relevance:is(:hover, :focus) [role="tooltip"] { display: block; }
 .overview strong { font-weight: 750; }
 .overview u { text-underline-offset: 0.2em; }
 
@@ -128,6 +136,7 @@ button { font: inherit; font-weight: 550; color: var(--panel); background: var(-
 summary { cursor: pointer; font-weight: 600; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 2rem; }
 dt { color: var(--quiet); }
+.description dt { color: var(--text); }
 dd { margin: 0; overflow-wrap: anywhere; }
 
 @media (width >= 60rem) {
@@ -135,18 +144,21 @@ dd { margin: 0; overflow-wrap: anywhere; }
 }
 
 @media (width < 60rem) {
-  .panel.overview { max-height: 90dvh; padding-block: 0; }
+  .panel.overview { max-height: 90dvh; padding: 0; }
+  .overview :is(th, td):first-child { padding-left: 1rem; }
+  .overview :is(th, td):last-child { padding-right: 1rem; }
+  .overview [colspan] > span, .relevance [role="tooltip"] { left: 1rem; }
 }
 
 @media (max-width: 46rem) {
   .header-content, main { padding-inline: 1rem; }
   main { padding-top: 1.75rem; }
   .panel:not(.tests, .overview) { padding: 1rem; }
-  .panel.overview { padding-inline: 1rem; }
+  select { margin-left: 0; }
   figcaption small { display: block; margin-left: 0; }
   table { font-size: 0.9rem; }
   th, td { padding-right: 1rem; }
-  .overview tbody th[scope="row"]:not([colspan]) { min-width: 9rem; padding-left: 0; }
+  .overview tbody th[scope="row"]:not([colspan]) { min-width: 9rem; }
   .overview [colspan] { white-space: normal; }
   .overview [colspan] > span { display: inline-block; max-width: calc(100vw - 4.25rem); }
   .overview [colspan] > span small { margin: 0 0.4rem 0 0; }

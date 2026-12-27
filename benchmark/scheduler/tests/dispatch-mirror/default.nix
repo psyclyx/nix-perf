@@ -47,7 +47,10 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 5);
-  metrics.seconds_total.unit = "s";
+  metrics.seconds_total = {
+    unit = "s";
+    relevanceDescription = "Shows how long a CI system needs for real, large packages. Compiling takes most of the time, so a difference shows how well a tool keeps all builders busy.";
+  };
   timeoutSeconds = 12 * 3600;
   expectedMeasurementMinutes = 6 * 60;
   sizes = {
