@@ -22,3 +22,11 @@ def get_binary_cache_url() -> str:
 
 def nix_signing_public_key() -> str:
     return str(call_api_from_vm("http://server:8080/_api/v1/cache-config/main")["public_key"])
+
+
+def configure_cache_retention() -> None:
+    client.succeed("attic cache configure main --retention-period 14d")
+
+
+def delete_unused_cache_packages(used_packages: list[str]) -> None:
+    server.succeed("systemctl start delete-unused-packages.service")

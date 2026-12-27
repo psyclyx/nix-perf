@@ -21,3 +21,15 @@ def get_binary_cache_url() -> str:
 
 def nix_signing_public_key() -> str:
     return str(server.succeed("cat /etc/package-signing-keys/public"))
+
+
+def configure_cache_retention() -> None:
+    server.succeed("nix-store --gc")
+
+
+def delete_unused_cache_packages(used_packages: list[str]) -> None:
+    roots = "/nix/var/nix/gcroots/used-packages"
+    server.succeed(
+        f"rm --recursive --force {roots} && mkdir {roots} && ln --symbolic --target-directory={roots} {shlex.join(used_packages)}",
+        "nix-store --gc",
+    )

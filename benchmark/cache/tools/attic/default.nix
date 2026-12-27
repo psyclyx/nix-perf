@@ -28,7 +28,7 @@ let
     set -a
     source ${atticTokenSigningKeyEnvFile}
     token=$(${pkgs.attic-server}/bin/atticadm --config ${atticadmTokenCreationServerConfig} make-token \
-      --sub benchmark --validity 10y --create-cache main --configure-cache main --pull main --push main)
+      --sub benchmark --validity 10y --create-cache main --configure-cache main --configure-cache-retention main --pull main --push main)
     printf 'default-server = "server"\n[servers.server]\nendpoint = "http://server:8080"\ntoken = "%s"\n' "$token" > $out
   '';
 
@@ -42,7 +42,7 @@ in
   actions = ./actions.py;
 
   machines = {
-    server = {
+    server = { config, ... }: {
       imports = [
         ../../../../nix/machines/postgres_vm_settings.nix
         (storage.serviceAfterBucket "atticd")
@@ -61,6 +61,18 @@ in
       };
 
       systemd.services.atticd.serviceConfig.LimitNOFILE = 65536;
+      systemd.services.delete-unused-packages.serviceConfig = {
+        inherit (config.systemd.services.atticd.serviceConfig)
+          DynamicUser
+          EnvironmentFile
+          Group
+          User
+          ;
+        Type = "oneshot";
+        ExecStart =
+          lib.replaceStrings [ "--mode monolithic" ] [ "--mode garbage-collector-once" ]
+            config.systemd.services.atticd.serviceConfig.ExecStart;
+      };
 
       services.atticd = {
         enable = true;
