@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 0, "metrics": {"milliseconds_per_build": 3.6984576135900897}, "position": 0, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 0, "metrics": {"milliseconds_per_build": 3.6342285792149354}, "position": 1, "repetition": 0, "tool": "grey-havens-duplicate"}
