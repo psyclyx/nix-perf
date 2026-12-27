@@ -44,7 +44,8 @@ in
     "Every measurement uses 5 commits per flake and takes the median. The packages don't depend on each other."
     "The benchmark asks Hydra and Gradient again and again whether the commit is finished. The pause between two requests is 0.1 seconds, or 1% of the elapsed time if that is more. This and the request itself make a measured time slightly too long."
     "Every flake defines each package as its own job. A tool can need less time per package if one job depends on all packages."
-    "A tool fails if a build takes longer than 1 second per package in the repository. In this benchmark, grey-havens starts one Slurm job after another for every package, including packages that are already built, so it doesn't finish in time."
+    "A tool fails if a build takes longer than 1 second per package in the repository."
+    "grey-havens builds one derivation that depends on every package of the commit, as one Slurm job on one builder. The plugin asks the builder in one request which packages it already has, builds only the others there and copies the result back to the server. The time includes the reservation of the builder."
     "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
   ];

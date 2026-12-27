@@ -3,6 +3,21 @@
 
 NSH_CONF = "/etc/nix/nsh.conf"
 BUILD_DIRECTORY = "/var/lib/nix-perf-builds"
+# The plugin runs one Slurm job per derivation it is asked for, and every job reserves a builder. A flake with one
+# job builds that job. Every other flake builds this derivation, which depends on all of its jobs: one job reserves
+# one builder for the whole commit, the plugin asks that builder in one request which jobs it already has and builds
+# only the others there. Its output lists the outputs of the jobs, so the copy back to the server brings them along.
+ALL_JOBS_NAME = "all-jobs"
+ALL_JOBS_DERIVATION = (
+    "derivation {"
+    f' name = "{ALL_JOBS_NAME}";'
+    " inherit (builtins.head jobs) system;"
+    " inherit jobs;"
+    ' passAsFile = [ "jobs" ];'
+    ' builder = "/bin/sh";'
+    " args = [ \"-c\" ''while read -r line || [ -n \"$line\" ]; do echo \"$line\"; done < \"$jobsPath\" > \"$out\"'' ];"
+    " }"
+)
 
 grey_havens_outputs: list[str] = []
 
@@ -48,9 +63,15 @@ def wait_for_ci_and_builder() -> None:
     )
 
 
+def build_expression(url: str) -> str:
+    jobs = f'builtins.attrValues (builtins.getFlake "{url}").hydraJobs'
+    one_job = "builtins.head jobs"
+    return f"let jobs = {jobs}; in if builtins.length jobs == 1 then {one_job} else {ALL_JOBS_DERIVATION}"
+
+
 def slurm_build_command(url: str) -> str:
-    packages = shlex.quote(f'(builtins.getFlake "{url}").hydraJobs')
-    return f"nix build --impure --no-link --print-out-paths --log-format raw --store nsh:// --eval-store auto --expr {packages}"
+    expression = shlex.quote(build_expression(url))
+    return f"nix build --impure --no-link --print-out-paths --log-format raw --store nsh:// --eval-store auto --expr {expression}"
 
 
 def build_command(name: str, url: str) -> str:
@@ -89,7 +110,14 @@ def build_evaluated_flakes() -> None:
     for name in REPOSITORY_NAMES:
         status = server.succeed(f"cat {BUILD_DIRECTORY}/{name}/status").strip()
         assert status == "0", f"The whole-graph build of {name} ended with exit status {status}."
-        grey_havens_outputs.extend(server.succeed(f"cat {BUILD_DIRECTORY}/{name}/outputs").split())
+        for output in server.succeed(f"cat {BUILD_DIRECTORY}/{name}/outputs").split():
+            grey_havens_outputs.extend(job_outputs(output))
+
+
+def job_outputs(output: str) -> list[str]:
+    if output.endswith(f"-{ALL_JOBS_NAME}"):
+        return server.succeed(f"nix-store --query --references {output}").split()
+    return [output]
 
 
 def count_successful_builds() -> int:
