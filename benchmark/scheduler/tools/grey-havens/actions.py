@@ -50,7 +50,7 @@ def wait_for_ci_and_builder() -> None:
 
 def slurm_build_command(url: str) -> str:
     packages = shlex.quote(f'(builtins.getFlake "{url}").hydraJobs')
-    return f"nix build --impure --no-link --print-out-paths --store nsh:// --eval-store auto --expr {packages}"
+    return f"nix build --impure --no-link --print-out-paths --log-format raw --store nsh:// --eval-store auto --expr {packages}"
 
 
 def build_command(name: str, url: str) -> str:
