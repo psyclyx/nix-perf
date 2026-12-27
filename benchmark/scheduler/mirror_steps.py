@@ -17,7 +17,9 @@ def count_packages_to_build() -> int:
 
 
 def prepare(selected_input: str) -> None:
+    server.wait_until_succeeds("curl --fail --silent https://client/nix-cache-info", timeout=60)
     wait_for_ci_and_builder()
+    set_builder_builds_enabled(False)
     queue_all_builds()
     assert count_built_outputs() == 0, "The builders have packages of this test before the measurement."
 

@@ -52,6 +52,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 - `build`: the package for the test to build. The command `nix build .#<test>` can build this package directly without starting a benchmark.
 - `flake`: Folder with `flake.nix` inside. The client serves it as a git repository. `FLAKE_URLS` contains the address of each repository. The file `benchmark.json` next to `flake.nix` contains the selected input and the system.
 - `repositoryNames`: names of these git repositories, `[ "flake1" ]` by default. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
+- `maxBuildsPerBuilder`: Number of packages that every builder can build at the same time, 32 by default. Only schedulers use this. Tools get it as a module argument with the same name.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest

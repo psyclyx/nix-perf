@@ -35,7 +35,7 @@ let
     imports = [ kernelBridgeNetwork.virtualMachineModule ];
     _module.args = {
       inherit repositoryNames;
-      inherit (test) timeoutSeconds;
+      inherit (test) timeoutSeconds maxBuildsPerBuilder;
     };
     documentation.enable = false;
     system.extraDependencies = test.storePaths;

@@ -85,6 +85,8 @@ in
       description = "Names of the git repositories with this flake. Each repository has its own input.";
     };
 
+    maxBuildsPerBuilder = positiveOption 32 "Number of packages that every builder can build at the same time. Only schedulers use this.";
+
     possibleInputs = mkOption {
       type = types.addCheck (types.nonEmptyListOf types.nonEmptyStr) lib.allUnique;
       description = "All inputs that a run can select. The functions prepare, measure and check get the selected input as their argument.";

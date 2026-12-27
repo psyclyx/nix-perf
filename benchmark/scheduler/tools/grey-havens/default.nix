@@ -13,17 +13,20 @@ let
   # The Nix fork that the plugin is built against. Every machine runs it, so
   # the server's plugin and the builders' daemons speak the same protocol.
   nix = inputs.nix-scheduler-hook.inputs.determinate.inputs.nix.packages.${system}.nix-cli;
-  keys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
+  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
   mungeKey = "nix-perf-munge-key-only-for-benchmark-machines-0000";
   jwtKey = "nix-perf-jwt-key-only-for-benchmark-machines-0000";
   databasePassword = "nix-perf-database-password-only-for-benchmark-machines";
+
+  selectBuilders = lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName);
 
   # Slurm expects the same slurm.conf on every machine: the controller, the
   # node list and the partition come from the test's builders.
   slurmConfiguration =
     { nodes, ... }:
     let
-      builders = lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName) nodes;
+      builders = selectBuilders nodes;
     in
     {
       services.slurm = {
@@ -33,7 +36,7 @@ let
           vmName: builder: "${vmName} CPUs=${toString builder.virtualisation.cores} State=UNKNOWN"
         ) builders;
         partitionName = [
-          "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE State=UP"
+          "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE Exclusive=NODE State=UP"
         ];
         # The REST API authenticates with JWT. The plugin reads the state of
         # its jobs from the accounting daemon, which runs on the server. The
@@ -55,8 +58,15 @@ in
   actions = ./actions.py;
 
   machines = {
-    server = {
-      imports = [ slurmConfiguration ];
+    client = emptyCache.clientConfiguration;
+
+    server = { nodes, maxBuildsPerBuilder, ... }: {
+      imports = [
+        slurmConfiguration
+        emptyCache.serverConfiguration
+        buildMachines.noServerBuilds
+        buildMachines.ciRootSshToBuilders
+      ];
 
       services.slurm = {
         server.enable = true;
@@ -97,35 +107,32 @@ in
 
       environment = {
         systemPackages = [ pkgs.gitMinimal ];
-        etc.builder-ssh-key = {
-          source = keys.snakeOilEd25519PrivateKey;
-          mode = "0400";
-        };
+        etc."nix/nsh-settings.conf".text = ''
+          job-scheduler = slurm
+          slurm-state-dir = /root/nsh
+          systems = ${system}
+          remote-building = true
+          node-max-jobs = ${toString (lib.max maxBuildsPerBuilder (lib.head (lib.attrValues (selectBuilders nodes))).virtualisation.cores)}
+          ssh-user = root
+        '';
       };
-      programs.ssh.extraConfig = ''
-        Host builder*
-          User root
-          IdentityFile /etc/builder-ssh-key
-          StrictHostKeyChecking no
-      '';
 
-      # `nix build --store nsh://` hands the whole graph to the plugin, and
-      # nothing may build on the server itself.
+      # The plugin lets the builder ask the remote caches, not the server.
       nix.settings = {
         plugin-files = "${nsh}/lib/nsh.so";
-        max-jobs = 0;
+        builders-use-substitutes = true;
       };
     };
 
-    builder =
-      { config, ... }:
-      {
-        imports = [ slurmConfiguration ];
+    builder = {
+      imports = [
+        slurmConfiguration
+        emptyCache.serverConfiguration
+        buildMachines.sshBuilder
+      ];
 
-        services.slurm.client.enable = true;
-        services.openssh.enable = true;
-        users.users.root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
-        nix.settings.max-jobs = config.virtualisation.cores;
-      };
+      services.slurm.client.enable = true;
+      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
+    };
   };
 }

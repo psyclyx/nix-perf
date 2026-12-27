@@ -61,14 +61,14 @@ in
       };
     };
 
-    builder = {
+    builder = { maxBuildsPerBuilder, ... }: {
       imports = [ buildMachines.sshBuilder ];
 
       services.hydra-builder = {
         enable = true;
         queueRunnerAddr = "http://server:50051";
         settings = {
-          maxJobs = buildMachines.maxBuildsPerBuilder;
+          maxJobs = maxBuildsPerBuilder;
           # Every builder is above these limits, so it gets no builds in the mode Dynamic. The default mode Static ignores them.
           cpuPsiThreshold = -1.0;
           load1Threshold = -1.0;

@@ -50,10 +50,10 @@ in
       };
     };
 
-    builder = {
+    builder = { maxBuildsPerBuilder, ... }: {
       imports = [ (import ../../../../nix/machines/gradient_ci_worker.nix inputs) ];
 
-      nix.settings.max-jobs = lib.mkForce buildMachines.maxBuildsPerBuilder;
+      nix.settings.max-jobs = lib.mkForce maxBuildsPerBuilder;
 
       services.gradient.worker = {
         capabilities = {
@@ -61,9 +61,9 @@ in
           build = true;
         };
         # Connections stay open and need 11 MiB each, so the default of 304 can use up the memory of a builder.
-        nixDaemon.maxConnections = 2 * buildMachines.maxBuildsPerBuilder;
+        nixDaemon.maxConnections = buildMachines.maxConnections;
         build = {
-          maxConcurrent = buildMachines.maxBuildsPerBuilder;
+          maxConcurrent = maxBuildsPerBuilder;
           metrics = true;
         };
       };

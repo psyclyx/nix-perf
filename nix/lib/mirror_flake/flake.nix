@@ -16,7 +16,7 @@
       };
     in
     {
-      hydraJobs.graph = (import ./mirror_packages.nix).mkMirrorRoot {
+      hydraJobs.job = (import ./mirror_packages.nix).mkMirrorRoot {
         inherit pkgs;
         inherit (selected) system;
         inherit (mirror) count;

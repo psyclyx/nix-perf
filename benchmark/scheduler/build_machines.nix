@@ -4,10 +4,10 @@
 { pkgs, lib }:
 let
   keys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
-  maxBuildsPerBuilder = 32;
+  maxConnections = 64;
 in
-{
-  inherit maxBuildsPerBuilder;
+rec {
+  inherit maxConnections;
 
   noServerBuilds = { config, ... }: {
     nix.settings.max-jobs = lib.mkForce 0;
@@ -17,13 +17,22 @@ in
     };
   };
 
-  sshBuilds = { nodes, ... }: {
+  ciRootSshToBuilders = {
     environment.etc.builder-ssh-key = {
       source = keys.snakeOilEd25519PrivateKey;
       mode = "0400";
     };
 
-    programs.ssh.extraConfig = "Host builder*\n  StrictHostKeyChecking no\n";
+    programs.ssh.extraConfig = ''
+      Host builder*
+        User root
+        IdentityFile /etc/builder-ssh-key
+        StrictHostKeyChecking no
+    '';
+  };
+
+  sshBuilds = { nodes, maxBuildsPerBuilder, ... }: {
+    imports = [ ciRootSshToBuilders ];
 
     nix = {
       distributedBuilds = true;
@@ -39,10 +48,10 @@ in
     };
   };
 
-  sshBuilder = {
+  sshBuilder = { maxBuildsPerBuilder, ... }: {
     services.openssh = {
       enable = true;
-      settings.MaxStartups = toString (2 * maxBuildsPerBuilder);
+      settings.MaxStartups = toString maxConnections;
     };
     users.users.root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
     nix.settings.max-jobs = maxBuildsPerBuilder;

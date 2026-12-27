@@ -4,14 +4,15 @@
 NSH_CONF = "/etc/nix/nsh.conf"
 BUILD_DIRECTORY = "/var/lib/nix-perf-builds"
 
-grey_havens_outputs: dict[str, str] = {}
+grey_havens_outputs: list[str] = []
 
 
 def builder_names() -> list[str]:
     return [builder.name for builder in running_vms_for_machine_name("builder")]
 
 
-def set_builder_state(state: str) -> None:
+def set_builder_builds_enabled(enabled: bool) -> None:
+    state = "RESUME" if enabled else "DRAIN"
     server.succeed(f"scontrol update NodeName={','.join(builder_names())} State={state} Reason=benchmark")
 
 
@@ -38,50 +39,42 @@ def wait_for_ci_and_builder() -> None:
         server.wait_until_succeeds(f"nix store info --store ssh-ng://{builder.name}")
     wait_for_condition(lambda: node_states() == ["idle"] * len(builder_names()))
 
-    # The plugin reads its settings from nsh.conf. The token comes from the
-    # running controller, so the file is written here and not by NixOS.
+    # The running controller creates the token, so NixOS can't write the complete settings.
     token = server.succeed("scontrol token lifespan=infinite").split("=", 1)[1].strip()
-    system = server.succeed("nix config show system").strip()
-    settings = {
-        "job-scheduler": "slurm",
-        "slurm-state-dir": "/root/nsh",
-        "slurm-jwt-token": token,
-        "systems": system,
-        "remote-building": "true",
-        "node-max-jobs": "0",
-        "ssh-user": "root",
-    }
-    text = "".join(f"{key} = {value}\n" for key, value in settings.items())
-    server.succeed(f"mkdir -p /etc/nix /root/nsh && printf %s {shlex.quote(text)} > {NSH_CONF}")
+    server.succeed(
+        "mkdir -p /root/nsh",
+        f"cp --dereference /etc/nix/nsh-settings.conf {NSH_CONF}",
+        f"echo slurm-jwt-token = {shlex.quote(token)} >> {NSH_CONF}",
+    )
+
+
+def slurm_build_command(url: str) -> str:
+    packages = shlex.quote(f'(builtins.getFlake "{url}").hydraJobs')
+    return f"nix build --impure --no-link --print-out-paths --store nsh:// --eval-store auto --expr {packages}"
 
 
 def build_command(name: str, url: str) -> str:
     directory = f"{BUILD_DIRECTORY}/{name}"
-    installable = shlex.quote(f"{url}#hydraJobs.graph")
-    build = f"nix build --impure --no-link --print-out-paths --store nsh:// --eval-store auto {installable}"
-    return f"mkdir -p {directory} && ({build} > {directory}/outputs 2> {directory}/log; echo $? > {directory}/status)"
+    return f"mkdir -p {directory} && ({slurm_build_command(url)} > {directory}/outputs 2> {directory}/log; echo $? > {directory}/status)"
 
 
 def queue_all_builds() -> None:
-    set_builder_state("DRAIN")
     server.succeed(f"rm -rf {BUILD_DIRECTORY}")
-    for name, url in FLAKE_URLS.items():
-        # One whole-graph build per flake, as a unit so that it outlives this
-        # call. It evaluates the flake and submits one Slurm job now; the job
-        # waits for a builder.
+
+    def count_waiting_jobs() -> int:
+        finished = finished_builds()
+        assert not finished, f"a build ended before the release of the builders: {read_build_logs()}"
+        states = server.succeed("squeue --noheader --format=%t").split()
+        assert all(state == "PD" for state in states), f"a job started before the release of the builders: {states}"
+        return len(states)
+
+    for expected_jobs, (name, url) in enumerate(FLAKE_URLS.items(), start=1):
         command = shlex.quote(build_command(name, url))
         server.succeed(
             f"systemd-run --quiet --collect --unit=nix-perf-build-{name} --setenv=HOME=/root "
             f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {command}"
         )
-
-    def jobs_wait_for_builders() -> bool:
-        finished = finished_builds()
-        assert not finished, f"a build ended before the release of the builders: {read_build_logs()}"
-        states = server.succeed("squeue --noheader --format=%t").split()
-        return len(states) == len(REPOSITORY_NAMES) and all(state == "PD" for state in states)
-
-    wait_for_condition(jobs_wait_for_builders)
+        wait_for_condition(lambda expected=expected_jobs: count_waiting_jobs() == expected)
 
 
 def read_build_logs() -> str:
@@ -89,15 +82,40 @@ def read_build_logs() -> str:
 
 
 def build_evaluated_flakes() -> None:
-    set_builder_state("RESUME")
+    set_builder_builds_enabled(True)
     wait_for_condition(lambda: len(finished_builds()) == len(REPOSITORY_NAMES))
     print(read_build_logs())
     grey_havens_outputs.clear()
     for name in REPOSITORY_NAMES:
         status = server.succeed(f"cat {BUILD_DIRECTORY}/{name}/status").strip()
         assert status == "0", f"The whole-graph build of {name} ended with exit status {status}."
-        grey_havens_outputs[name] = server.succeed(f"cat {BUILD_DIRECTORY}/{name}/outputs").strip()
+        grey_havens_outputs.extend(server.succeed(f"cat {BUILD_DIRECTORY}/{name}/outputs").split())
 
 
 def count_successful_builds() -> int:
     return len(grey_havens_outputs)
+
+
+def enable_local_builds_and_wait_for_ci() -> None:
+    server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
+
+
+def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
+    server.succeed(f"nix flake prefetch --refresh {FLAKE_URLS[repository_name]}")
+    command = f"{slurm_build_command(FLAKE_URLS[repository_name])} 2>&1"
+    status, output = server.execute(command, timeout=dt.timedelta(seconds=timeout_seconds))
+    if status != 0:
+        raise ToolFailure(output or f"exit status {status}")
+
+
+def build_log_command(derivation: str) -> str:
+    logs = " || ".join(f"ssh {name} nix log {derivation} 2> /dev/null" for name in builder_names())
+    return f"{{ {logs}; }}"
+
+
+def check_package_listed(store_path: str) -> None:
+    server.succeed(f"nix-store --check-validity {store_path}")
+
+
+def verify_delivered_package(store_path: str) -> None:
+    server.succeed(f"nix-store --verify-path {store_path}")

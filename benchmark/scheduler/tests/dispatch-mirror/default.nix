@@ -32,6 +32,7 @@ in
   # Interpolated: the option type turns a bare path into builtins.storePath, which pure evaluation refuses.
   storePaths = [ "${pkgs.path}" ] ++ inputs;
   flake = lib-perf.writeBenchmarkMirrorRepo { inherit pkgs packageCount; };
+  maxBuildsPerBuilder = 1;
   machines = {
     server = {
       cpuCores = 4;
@@ -65,8 +66,8 @@ in
     "The time starts after the evaluation of all flakes. The results say nothing about evaluation speed."
     "The packages compile for real, so the time is mostly their build time. The tools differ in how they spread the packages over the four builders and in the time they add around every build."
     "Each package is built once per measurement with a fresh salt. Its inputs are in the store of every virtual machine before the start, so nothing is downloaded or built twice."
-    "The builders have 12 CPU cores and 24 GiB of memory each, enough for Firefox, LLVM and GHC. Nix builds one package per builder at a time for Hydra and Gradient; grey-havens builds the whole graph of a flake as one Slurm job on one builder, with up to 12 packages at a time there."
-    "Hydra has no way to pause builders, so its time includes the start of the builder service. Gradient already has its builders connected."
+    "The builders have 12 CPU cores and 24 GiB of memory each, enough for Firefox, LLVM and GHC. Every builder builds one package at a time for Nix, Hydra and Gradient; grey-havens builds the whole graph of a flake as one Slurm job on one builder, with up to 12 packages at a time there."
+    "All builders are connected before the time starts. Gradient and grey-havens can pause builders. Hydra can't, so the benchmark sets a load limit that no builder can meet and lifts it at the start."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
   ];
 }

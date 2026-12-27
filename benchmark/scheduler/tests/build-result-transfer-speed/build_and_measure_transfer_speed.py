@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 BUILD_TIMEOUT_SECONDS = 1200
-ROUND_COUNT = 3
+ROUND_COUNT = 5
 
 
 def prepare(selected_input: str) -> None:
