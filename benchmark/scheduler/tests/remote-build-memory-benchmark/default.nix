@@ -1,0 +1,64 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+{
+  pkgs,
+  lib,
+  lib-perf,
+  ...
+}:
+let
+  configuration.system.extraDependencies = [ pkgs.coreutils ];
+in
+{
+  name = "Remote Build Memory Test";
+  description = "Build 640 packages on another machine, 32 at the same time. Each build waits for 20 seconds. The results are the additional memory that the CI server needs during these builds and its highest total memory use.";
+  steps = ./server_memory_steps.py;
+  flake = lib-perf.writeSleepJobFlakeRepo {
+    inherit pkgs;
+    packageCount = 640;
+    secondsPerPackage = 20;
+  };
+  machines = {
+    server = {
+      inherit configuration;
+      cpuCores = 4;
+      memoryMiB = 16 * 1024;
+      diskMiB = 32 * 1024;
+    };
+    builder = {
+      inherit configuration;
+      cpuCores = 2;
+      memoryMiB = 4 * 1024;
+      diskMiB = 32 * 1024;
+    };
+  };
+  possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  metrics = {
+    peak_remote_build_memory_increase_mib = {
+      unit = "MiB";
+      relevanceDescription = "The server needs memory for connections, for the state of every build and for receiving results. Without free memory, Linux stops the CI system and its running builds fail.";
+    };
+    peak_remote_build_total_memory_mib = {
+      unit = "MiB";
+      relevanceDescription = "Shows how much memory the whole server used at most during the builds, including the operating system, the idle CI system and its database.";
+    };
+  };
+  timeoutSeconds = 2 * 3600;
+  expectedMeasurementMinutes = 15;
+  knownLimits = [
+    "The benchmark evaluates the flake first and then reads the memory use of the server. It starts the builds and reads the memory use every 0.05 seconds until all results have arrived on the server. The first result is the highest value minus the value before the builds, the second one is the highest value itself."
+    "The additional memory doesn't include the memory for the evaluation. If a tool keeps memory from the evaluation and uses it again for the builds, this result is too low. The total memory includes it."
+    "The memory includes all processes on the server and shared memory. It leaves out files that Linux keeps in memory."
+    "Hydra and Gradient store their data in PostgreSQL, grey-havens uses MariaDB for Slurm. The caches of these databases fill during the builds and are part of the result. The PostgreSQL cache can use up to 4 GiB."
+    "Nix loads the list of packages and asks the upstream cache for each of them after the builds have started. Hydra and Gradient do this before, so their results don't include it. grey-havens asks the upstream cache from the builder."
+    "The builds only wait, have no dependencies and print no log lines. Packages with large results, long logs or many dependencies can need more memory."
+    "The result of Gradient differs between measurements: two measurements on the same computer showed 402 and 618 MiB of additional memory. Compare it with a similar result only after several measurements."
+    "With builds that finish immediately, Nix needs much more memory: it starts all of them before it collects the first result. The waiting time of 20 seconds prevents this, because Nix can start 32 builds in less time."
+    "The builder can build 32 packages at the same time. More builders and more parallel builds can need more memory on the server."
+    "grey-havens builds one derivation that depends on every package of the flake, as one Slurm job on one builder. It copies all results to the server after the last build. Nix and Hydra copy each result after its build."
+    "Gradient uses its scheduling policy `round-robin`. Its default policy also limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder."
+    "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
+    "All virtual machines run on the same computer. The results don't include the delays of a real network."
+  ];
+}

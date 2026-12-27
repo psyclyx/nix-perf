@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-nix_derivations: list[str] = []
+DERIVATION_LIST_PATH = "/run/derivations-to-build"
 nix_builds: list[dict[str, Any]] = []
 
 
@@ -16,16 +16,18 @@ def set_builder_builds_enabled(enabled: bool) -> None:
 
 
 def queue_all_builds() -> None:
-    nix_derivations.clear()
+    server.succeed(f"rm -f {DERIVATION_LIST_PATH}")
     for url in FLAKE_URLS.values():
-        derivations = shlex.quote(
-            f'map (job: "${{job.drvPath}}^*") (builtins.attrValues (builtins.getFlake "{url}").hydraJobs)'
+        jobs = f'builtins.attrValues (builtins.getFlake "{url}").hydraJobs'
+        derivations = shlex.quote(f'builtins.concatStringsSep "\\n" (map (job: "${{job.drvPath}}^*") ({jobs}))')
+        server.succeed(
+            f"nix eval --impure --raw --expr {derivations} >> {DERIVATION_LIST_PATH}",
+            f"echo >> {DERIVATION_LIST_PATH}",
         )
-        nix_derivations.extend(json.loads(server.succeed(f"nix eval --impure --json --expr {derivations}")))
 
 
 def build_evaluated_flakes() -> None:
-    nix_builds[:] = json.loads(server.succeed(f"nix build --no-link --json {shlex.join(nix_derivations)}"))
+    nix_builds[:] = json.loads(server.succeed(f"nix build --no-link --json --stdin < {DERIVATION_LIST_PATH}"))
 
 
 def count_successful_builds() -> int:

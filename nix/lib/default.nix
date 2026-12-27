@@ -176,6 +176,25 @@ let
         echo ${lib.escapeShellArg (builtins.toJSON jobCountsByRepo)} > $out/repository_job_counts.json
       '';
 
+    writeSleepJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        secondsPerPackage,
+      }:
+      pkgs.runCommand "sleep-job-flake" { } ''
+        mkdir $out
+        cp ${./sleep_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              coreutils = "${pkgs.coreutils}";
+              inherit packageCount secondsPerPackage;
+            }
+          )
+        } > $out/sleep_settings.json
+      '';
+
     writeMemoryTestJobFlakeRepo =
       {
         pkgs,
