@@ -1,0 +1,2 @@
+{"failure": null, "input": "salt-10", "machine_set": 0, "metrics": {"milliseconds_per_build": 16.414604512999997}, "position": 0, "repetition": 0, "tool": "grey-havens-duplicate"}
+{"failure": null, "input": "salt-10", "machine_set": 0, "metrics": {"milliseconds_per_build": 16.34478148590001}, "position": 1, "repetition": 0, "tool": "grey-havens"}
