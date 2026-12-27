@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-142112-evaluator-ifd-import-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "23e405ea397e8defeb229602294780c94c5d775fc4472aee9f31a1476f1d14ca",
+  "revision": "unknown",
+  "commit_time": 1798381236,
+  "app": "evaluator-all-ifd-import-speed",
+  "started": "2026-12-27T14:21:12Z",
+  "finished": "2026-12-27T14:37:08Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
