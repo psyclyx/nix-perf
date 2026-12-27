@@ -103,18 +103,21 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 :is(th, td):last-child { padding-right: 0; }
 
 .overview { margin-top: 1.75rem; }
-.overview table { border-block: 2px solid var(--text); }
+.overview table { border-collapse: separate; border-spacing: 0; border-block: 2px solid var(--text); }
 .overview :is(th, td) { border: 0; padding-block: 0.3rem; color: var(--text); }
-.overview :is(th, td):not(:last-child) { padding-right: 1.1rem; }
-.overview thead th { border-bottom: 1px solid var(--text); padding-block: 0.6rem; font-weight: 600; }
-.overview tbody + tbody { border-top: 1px solid var(--edge); }
+.overview thead { position: sticky; top: 0; z-index: 1; }
+.overview thead th { padding-block: 0.6rem; font-weight: 600; background: var(--panel); box-shadow: inset 0 -1px var(--text); }
 .overview tbody tr:first-child > * { padding-top: 0.8rem; }
+.overview tbody + tbody tr:first-child > * { border-top: 1px solid var(--edge); }
 .overview tbody tr:last-child > * { padding-bottom: 0.8rem; }
 .overview [colspan] { font-size: 1rem; font-weight: 600; }
-.overview small { margin-left: 0.4rem; color: var(--quiet); font-weight: 400; }
+.overview small { color: var(--quiet); font-weight: 400; }
 .overview .badge { color: var(--text); }
 .overview tbody th[scope="row"]:not([colspan]) { padding-left: 1rem; min-width: 14rem; font-size: 0.925rem; font-weight: 400; white-space: normal; }
-.overview td:not(.number) { color: var(--quiet); font-size: 0.875rem; }
+.overview tbody th small { display: block; margin: 0; }
+.overview [colspan] > span { position: sticky; left: 0; }
+.overview [colspan] > span small { display: inline-block; margin-left: 0.4rem; }
+.overview thead th:first-child, .overview tbody th[scope="row"]:not([colspan]) { position: sticky; left: 0; background: var(--panel); }
 .overview strong { font-weight: 750; }
 .overview u { text-underline-offset: 0.2em; }
 
@@ -127,14 +130,26 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 2rem; }
 dt { color: var(--quiet); }
 dd { margin: 0; overflow-wrap: anywhere; }
 
+@media (width >= 60rem) {
+  .overview { overflow: visible; }
+}
+
+@media (width < 60rem) {
+  .panel.overview { max-height: 90dvh; padding-block: 0; }
+}
+
 @media (max-width: 46rem) {
   .header-content, main { padding-inline: 1rem; }
   main { padding-top: 1.75rem; }
-  .panel:not(.tests) { padding: 1rem; }
+  .panel:not(.tests, .overview) { padding: 1rem; }
+  .panel.overview { padding-inline: 1rem; }
   figcaption small { display: block; margin-left: 0; }
   table { font-size: 0.9rem; }
   th, td { padding-right: 1rem; }
-  .overview tbody th[scope="row"]:not([colspan]) { min-width: 10rem; }
+  .overview tbody th[scope="row"]:not([colspan]) { min-width: 9rem; padding-left: 0; }
+  .overview [colspan] { white-space: normal; }
+  .overview [colspan] > span { display: inline-block; max-width: calc(100vw - 4.25rem); }
+  .overview [colspan] > span small { margin: 0 0.4rem 0 0; }
   .tests a { flex-direction: column; align-items: flex-start; }
   dl { grid-template-columns: 1fr; gap: 0; }
   dd { margin-bottom: 0.7rem; }

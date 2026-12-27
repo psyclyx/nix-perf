@@ -20,6 +20,7 @@ from agent.result_folders import (
 )
 from conftest import MakeRun
 from website.build_website import BenchmarkType, build_website, load_benchmark_types
+from website.category_overview_page import mark_top_two_tools
 from website.run_report import write_run_html_report
 
 TYPES = {"scheduler": BenchmarkType(["gradient", "hydra"], {})}
@@ -371,23 +372,61 @@ def overview_rows(site: Path) -> list[list[str]]:
     return [re.findall(r"<td class=\"number\">(.*?)</td>", row) for row in page.split("<tr>") if "<td" in row]
 
 
+HIGHER_IS_BETTER = {"metrics": {"seconds": {"unit": "/s", "better": "higher", "smallest_relevant_difference": 0.05}}}
+
+
+@pytest.mark.parametrize("size", ["single", "small"])
 @pytest.mark.parametrize(
-    ("seconds", "changes", "expected"),
+    ("seconds", "options", "expected"),
     [
         ({}, {}, ["<strong>1.00</strong>", "<u>2.00</u>"]),
-        ({}, {"metrics": {"seconds": {"unit": "/s", "better": "higher", "smallest_relevant_difference": 0.05}}},
-         ["<u>1.00</u>", "<strong>2.00</strong>"]),
-        ({"hydra": 1.04}, {}, ["<strong>1.00</strong>", "<strong>1.04</strong>"]),
-        ({"gradient-duplicate": 1.3, "hydra": 1.2}, {}, ["<strong>1.00</strong>", "<strong>1.20</strong>"]),
-        ({"gradient-duplicate": 1.3}, {}, ["<strong>1.00</strong>", "<u>2.00</u>"]),
+        ({}, {"changes": HIGHER_IS_BETTER}, ["<u>1.00</u>", "<strong>2.00</strong>"]),
+        ({"hydra": 1.04}, {}, ["1.00", "1.04"]),
+        ({"gradient-duplicate": 1.3, "hydra": 1.2}, {}, ["1.00", "1.20"]),
+        ({}, {"failed_tool": "gradient-duplicate"}, ["1.00", "2.00"]),
+        ({}, {"failed_tool": "hydra"}, ["1.00", "failed"]),
     ],
 )
 def test_overview_marks_best_and_second_best_results(
-    tmp_path: Path, make_run: MakeRun, seconds: dict[str, float], changes: dict[str, Any], expected: list[str]
+    tmp_path: Path, make_run: MakeRun, size: str, seconds: dict[str, float], options: dict[str, Any], expected: list[str]
 ) -> None:
-    make_run({**SECONDS, **seconds}, size="single", changes=changes).write(tmp_path / "run")
+    make_run({**SECONDS, **seconds}, size=size, **options).write(tmp_path / "run")
     build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
-    assert overview_rows(tmp_path / "site") == [expected]
+    rows = [[re.sub(r"1\.00\d", "1.00", cell) for cell in row] for row in overview_rows(tmp_path / "site")]
+    assert rows == [expected]
+
+
+def test_overview_marks_nothing_in_noisy_and_stopped_runs(tmp_path: Path, make_run: MakeRun) -> None:
+    noisy = make_run({**SECONDS, "gradient-duplicate": 1.06, "hydra": 10.0}, name="noisy")
+    stopped = make_run(SECONDS)
+    for run in (noisy, replace(stopped, description=replace(stopped.description, finished=None))):
+        run.write(tmp_path / run.description.name)
+        site = tmp_path / f"site-{run.description.name}"
+        build_website(TYPES, tmp_path / "none", site, [tmp_path / run.description.name])
+        assert "<strong>" not in (site / "scheduler/index.html").read_text()
+
+
+def test_overview_marks_agree_with_the_comparison_of_each_input(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS)
+    small_inputs = {
+        number: min(item.input for item in run.measurements if item.machine_set == number)
+        for number in {item.machine_set for item in run.measurements}
+    }
+    seconds = {"gradient": (1.0, 100.0), "gradient-duplicate": (1.0, 100.0), "hydra": (2.0, 90.0)}
+    measurements = [
+        replace(item, metrics={"seconds": seconds[item.tool][item.input != small_inputs[item.machine_set]]})
+        for item in run.measurements
+    ]
+    replace(run, measurements=measurements).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    gradient, hydra = overview_rows(tmp_path / "site")[0]
+    assert "<strong>" in gradient and "<u>" in hydra
+
+
+def test_tools_without_a_clear_order_share_a_mark() -> None:
+    pairs = {("a", "c"), ("a", "d"), ("b", "d"), ("a", "e"), ("b", "e"), ("c", "e"), ("d", "e")}
+    marks = mark_top_two_tools(["a", "b", "c", "d", "e"], pairs)
+    assert marks == {"a": "best", "b": "best", "c": "second-best", "d": "second-best"}
 
 
 def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: MakeRun) -> None:
