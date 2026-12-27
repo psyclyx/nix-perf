@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 BUILD_TIMEOUT_SECONDS = 3600
-ROUND_COUNT = 3
+ROUND_COUNT = 7
 
 
 def read_dependency_build_counts() -> dict[str, Any]:
