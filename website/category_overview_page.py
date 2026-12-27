@@ -11,7 +11,7 @@ from agent.comparison import ComparisonStatement
 from agent.result_folders import LoadedRun
 from website.comparison_page_json import SOURCE_LABELS, tool_metric_summary
 from website.render_pages import render_page
-from website.run_report import FEATURE_SUPPORT_RELEVANCE, feature_support_table_rows
+from website.run_report import FEATURE_TABLE_KEY, feature_support_table_rows
 
 Mark = Literal["best", "second-best"]
 
@@ -95,7 +95,7 @@ def metric_table_row(run: LoadedRun, name: str, metric: Metric, relevance: str) 
     return MeasuredTableRow(name.replace("_", " "), metric.unit, metric.better, relevance, cells)
 
 
-def feature_table_row(run: LoadedRun) -> MeasuredTableRow:
+def feature_table_row(run: LoadedRun, relevance: str) -> MeasuredTableRow:
     features = feature_support_table_rows(run)
     supported = {
         tool: sum(
@@ -119,9 +119,7 @@ def feature_table_row(run: LoadedRun) -> MeasuredTableRow:
         )
         for tool, items in own.items()
     }
-    return MeasuredTableRow(
-        "fully supported features", f"of {len(features)}", "higher", FEATURE_SUPPORT_RELEVANCE, cells
-    )
+    return MeasuredTableRow("fully supported features", f"of {len(features)}", "higher", relevance, cells)
 
 
 def measured_test_table_rows(run: LoadedRun, relevance_descriptions: Mapping[str, str]) -> list[MeasuredTableRow]:
@@ -130,7 +128,9 @@ def measured_test_table_rows(run: LoadedRun, relevance_descriptions: Mapping[str
         metric_table_row(run, name, metric, relevance_descriptions.get(name, metric.relevance_description))
         for name, metric in sorted(benchmark.metrics.items())
     ]
-    return [feature_table_row(run), *rows] if benchmark.features else rows
+    if not benchmark.features:
+        return rows
+    return [feature_table_row(run, relevance_descriptions.get(FEATURE_TABLE_KEY, "")), *rows]
 
 
 def runs_with_new_tools(runs: Sequence[LoadedRun]) -> list[LoadedRun]:

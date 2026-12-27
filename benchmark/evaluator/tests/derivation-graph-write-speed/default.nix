@@ -35,8 +35,8 @@ in
       })
       {
         first_eval_ms_per_derivation = "A change to a basic package creates new .drv files for all packages that depend on it. No build can start before the evaluator has written them.";
-        second_eval_ms_per_derivation = "CI systems often evaluate code that hasn't changed. Tools with an evaluation cache finish at once. Other tools repeat all the work.";
-        ms_per_derivation_lower_half_known = "Most commits change only some packages. This value shows how much time a tool saves if it already knows half of them.";
+        second_eval_ms_per_derivation = "CI systems often evaluate code that hasn't changed. Tools with an evaluation cache can skip most of this work. Other tools evaluate everything again.";
+        ms_per_derivation_lower_half_known = "Most commits change only some packages. Compare this time with the first evaluation to see how much a tool saves if it already knows half of them.";
       };
   timeoutSeconds = 7200;
   expectedMeasurementMinutes = 5;

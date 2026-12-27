@@ -14,8 +14,10 @@
 </p>
 
 {% if feature_rows %}
+{% if features_relevance %}
 <h2 class="short-heading">Why it is important</h2>
-<p class="description">{{ feature_support_relevance }}</p>
+<p class="description">{{ features_relevance }}</p>
+{% endif %}
 <div class="panel scroll features">
 <table>
 <thead><tr><th>Feature</th>{% for name, tool in benchmark.tools | dictsort %}<th scope="col">{{ name }}<br><small>{{ tool.version }}</small></th>{% endfor %}</tr></thead>

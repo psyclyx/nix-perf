@@ -48,7 +48,7 @@ in
     };
     upload_cpu_seconds_per_gib = {
       unit = "s/GiB";
-      relevanceDescription = "Uploads often run on the machine that builds. The CPU time they use is missing for builds.";
+      relevanceDescription = "Uploads use CPU time on the source machine, the cache server, or both. Builds and other uploads can't use that time.";
     };
     download_cpu_seconds_per_gib = {
       unit = "s/GiB";

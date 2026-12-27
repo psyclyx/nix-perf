@@ -31,7 +31,7 @@
       {
         first_eval_ms_per_derivation = "Tools like haskell.nix generate Nix code, build it and import it during evaluation. Evaluation stops at each import until that build completes.";
         second_eval_ms_per_derivation = "All files are already built, so this value shows the time that a tool needs to read or check them again.";
-        ms_per_derivation_lower_half_known = "Most commits change only some of the imported files. This value shows how much time a tool saves if half of them are already built.";
+        ms_per_derivation_lower_half_known = "Most commits change only some of the imported files. Compare this time with the first evaluation to see how much a tool saves if half of them are already built.";
       };
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 5;

@@ -317,7 +317,11 @@ let
               in
               {
                 inherit (test) name description;
-                relevance_descriptions = lib.mapAttrs (_: metric: metric.relevanceDescription) test.metrics;
+                relevance_descriptions =
+                  lib.mapAttrs (_: metric: metric.relevanceDescription) test.metrics
+                  // lib.optionalAttrs (test.features != { }) {
+                    supported_features = test.featuresRelevanceDescription;
+                  };
               }
             );
           })

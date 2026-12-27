@@ -482,6 +482,23 @@ def test_unmeasured_and_older_results_use_the_current_explanation(tmp_path: Path
         assert "Everybody waits." in (tmp_path / "site/scheduler" / page).read_text()
 
 
+def test_feature_table_shows_its_explanation(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS, changes={"metrics": {}, "features": {"ifd": "Import from derivation"}})
+    measurements = [replace(item, metrics={}, feature_errors={"ifd": None}) for item in run.measurements]
+    replace(run, measurements=measurements).write(tmp_path / "run")
+    tests = {"chain": DescribedTest("Chain", "Builds.", {"supported_features": "Flakes need features."})}
+    types = {"scheduler": BenchmarkType(["gradient", "hydra"], tests)}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    for page in ("index.html", "chain/index.html"):
+        assert "Flakes need features." in (tmp_path / "site/scheduler" / page).read_text()
+
+
+@pytest.mark.parametrize(("size", "is_shown"), [("single", False), ("small", True)])
+def test_noise_check_needs_several_machine_sets(tmp_path: Path, make_run: MakeRun, size: str, is_shown: bool) -> None:
+    data = report_data(make_run(SECONDS, size=size), tmp_path)
+    assert (data["metrics"]["seconds"]["repeatToolNoiseCheck"]["sentence"] is not None) == is_shown
+
+
 def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: MakeRun) -> None:
     make_run(SECONDS, failed_tool="hydra").write(tmp_path / "run")
     types = {"scheduler": BenchmarkType(["gradient", "hydra", "nix"], {})}

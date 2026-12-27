@@ -21,6 +21,7 @@ in
   flake = lib-perf.writeSingleFeatureFlake pkgs;
   repositoryNames = lib.attrNames features;
   inherit features;
+  featuresRelevanceDescription = "Flakes that use an unsupported feature often need changes before they work with this tool. Without an evaluation cache, repeated evaluations take longer.";
   machines.client = machine // {
     configuration.imports = [
       machine.configuration

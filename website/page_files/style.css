@@ -122,10 +122,15 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .overview [colspan] > span { position: sticky; left: 0; }
 .overview [colspan] > span small { display: inline-block; margin-left: 0.4rem; }
 .overview thead th:first-child, .overview tbody th[scope="row"]:not([colspan]) { position: sticky; left: 0; background: var(--panel); }
-.overview tbody th:is(:hover, :focus-within) { z-index: 1; }
-.relevance { width: 1.1rem; height: 1.1rem; margin-left: 0.25rem; padding: 0; border: 1px solid var(--quiet); border-radius: 50%; background: none; color: var(--quiet); font-size: 0.7rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
-.relevance [role="tooltip"] { display: none; position: absolute; left: 0; top: 100%; width: min(22rem, 100vw - 4.25rem); padding: 0.7rem 0.9rem; border-radius: 0.5rem; background: var(--text); color: var(--panel); font-size: 0.875rem; font-weight: 400; line-height: 1.45; text-align: left; }
-.relevance:is(:hover, :focus) [role="tooltip"] { display: block; }
+.overview tbody th:has(.relevance:is(:hover, :focus-within)) { z-index: 3; }
+.relevance { --width: min(22rem, 100vw - 2rem); anchor-scope: --relevance; }
+.relevance button { position: relative; anchor-name: --relevance; width: 1.1rem; height: 1.1rem; margin-left: 0.25rem; padding: 0; border: 1px solid var(--quiet); border-radius: 50%; background: none; color: var(--quiet); font-size: 0.7rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
+.relevance button::before { content: ""; position: absolute; inset: -0.5rem; }
+.relevance [role="tooltip"] { display: none; position: absolute; left: 0; top: 100%; width: var(--width); padding: 0.7rem 0.9rem; border-radius: 0.5rem; background: var(--text); color: var(--panel); font-size: 0.875rem; line-height: 1.45; }
+.relevance:is(:hover, :focus-within) [role="tooltip"] { display: block; }
+@supports (position-try-fallbacks: flip-block) {
+  .relevance [role="tooltip"] { position: fixed; position-anchor: --relevance; left: clamp(1rem, anchor(left), 100vw - 1rem - var(--width)); top: anchor(bottom); margin-block: 0.4rem; position-try-fallbacks: flip-block; }
+}
 .overview strong { font-weight: 750; }
 .overview u { text-underline-offset: 0.2em; }
 
@@ -145,9 +150,10 @@ dd { margin: 0; overflow-wrap: anywhere; }
 
 @media (width < 60rem) {
   .panel.overview { max-height: 90dvh; padding: 0; }
+  .overview table { border-block: 0; }
   .overview :is(th, td):first-child { padding-left: 1rem; }
   .overview :is(th, td):last-child { padding-right: 1rem; }
-  .overview [colspan] > span, .relevance [role="tooltip"] { left: 1rem; }
+  .overview [colspan] > span { left: 1rem; }
 }
 
 @media (max-width: 46rem) {

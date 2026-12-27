@@ -57,7 +57,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest. `relevanceDescription` says why users of the tool care about this value. The website shows it as "Why it is important".
 - `knownLimits`: What the results don't show
-- `features`: Nix features that the test checks, with the text for the table on the website. A test needs `metrics`, `features` or both.
+- `features`: Nix features that the test checks, with the text for the table on the website. `featuresRelevanceDescription` says why users care about them. A test needs `metrics`, `features` or both.
 - `steps`: Python file, or a list of Python files, with 3 functions
 
 Each function receives the selected input as an argument. They run in this order, each measurement in new virtual machines.

@@ -46,7 +46,7 @@ in
   metrics = {
     milliseconds_per_build = {
       unit = "ms/build";
-      relevanceDescription = "CI systems build many projects at the same time. If starting a build takes longer than the build itself, builders have nothing to do.";
+      relevanceDescription = "CI systems build many projects at the same time. If the CI system starts builds more slowly than the builders finish them, builders have nothing to do.";
     };
     milliseconds_per_build_including_evaluation = {
       unit = "ms/build";

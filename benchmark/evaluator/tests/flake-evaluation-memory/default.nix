@@ -30,11 +30,11 @@
   metrics = {
     peak_eval_memory_increase_mib = {
       unit = "MiB";
-      relevanceDescription = "The machine needs this much free memory. Evaluation can slow down or stop without it.";
+      relevanceDescription = "Shows how much memory the evaluation of a very large repository used. With too little memory, evaluation can slow down or stop.";
     };
     max_mem_increase_kib_per_extra_derivation = {
       unit = "KiB/derivation";
-      relevanceDescription = "Shows how the memory use grows with a repository. Multiply it by your number of packages to estimate the memory you need.";
+      relevanceDescription = "Shows how fast the memory use grows with the number of packages. A low value matters most for large repositories. Real packages can need more memory.";
     };
   };
   timeoutSeconds = 7200;

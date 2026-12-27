@@ -136,6 +136,11 @@ in
       description = "Nix features that the function measure checks. The website shows which tool supports which feature. The attribute name identifies the feature in Python. The value is the text in the table.";
     };
 
+    featuresRelevanceDescription = mkOption {
+      type = types.nonEmptyStr;
+      description = "Why users of the tool care about these features. Required if the test checks features. The website shows this text as \"Why it is important\".";
+    };
+
     sizes = mkOption {
       type = types.attrsOf sizeType;
       description = "How much a run measures. The command line option --size selects one of them.";

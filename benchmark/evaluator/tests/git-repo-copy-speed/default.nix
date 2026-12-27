@@ -30,7 +30,7 @@
         unit = "µs/file";
       })
       {
-        first_eval_us_per_file = "Nix copies the whole repository into its store before the evaluation of a flake. Large repositories wait for this copy every time.";
+        first_eval_us_per_file = "Nix copies the repository into its store before it evaluates a flake. In a large repository, the first evaluation waits for this copy.";
         eval_us_per_file_after_one_file_commit = "Developers and CI systems evaluate after every commit. This value shows whether a change of one file costs a copy of the whole repository.";
       };
   timeoutSeconds = 3600;

@@ -54,7 +54,7 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     build_result_transfer_mebibytes_per_second = {
-      relevanceDescription = "Every finished build goes from the builder to the server before other builders can use it. A slow transfer delays all builds that depend on a large package.";
+      relevanceDescription = "A finished build needs to reach the server before users can download it. Other builders wait for this transfer on many CI systems.";
       unit = "MiB/s";
       better = "higher";
     };
@@ -65,7 +65,7 @@ in
     };
     cpu_seconds_per_gib = {
       unit = "s/GiB";
-      relevanceDescription = "The CPU time for the transfer is missing for builds.";
+      relevanceDescription = "Transfers use CPU time on both the builder and the server. Builds and other transfers can't use that time.";
     };
   };
   timeoutSeconds = 3600;

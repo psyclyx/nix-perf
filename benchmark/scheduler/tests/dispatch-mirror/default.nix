@@ -49,7 +49,7 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 5);
   metrics.seconds_total = {
     unit = "s";
-    relevanceDescription = "Shows how long a CI system needs for real, large packages. Compiling takes most of the time, so a difference shows how well a tool keeps all builders busy.";
+    relevanceDescription = "Shows how long a CI system needs for real, large packages. Compiling takes most of the time. The tool adds the rest. With several packages, the result also shows how well the tool spreads them over the builders.";
   };
   timeoutSeconds = 12 * 3600;
   expectedMeasurementMinutes = 6 * 60;

@@ -36,7 +36,7 @@ in
   metrics = {
     milliseconds_per_build = {
       unit = "ms/build";
-      relevanceDescription = "Large package sets have many packages that can build at the same time. If the CI system starts them too slowly, builders have nothing to do.";
+      relevanceDescription = "Large package sets have many packages that can build at the same time. If the CI system starts builds more slowly than the builders finish them, builders have nothing to do.";
     };
     milliseconds_per_build_including_evaluation = {
       unit = "ms/build";

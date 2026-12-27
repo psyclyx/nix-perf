@@ -10,10 +10,7 @@ from website.comparison_page_json import SOURCE_LABELS, run_to_page_json
 from website.render_pages import copy_page_assets, render_page
 
 RAW_FILES = ("measurements.jsonl", "run.json", "definition.json", "environment.json")
-FEATURE_SUPPORT_RELEVANCE = (
-    "Flakes that need an unsupported Nix feature fail in this tool. "
-    "More supported features mean fewer changes to existing flakes."
-)
+FEATURE_TABLE_KEY = "supported_features"
 
 
 def repeat_run_command(run: RunDescription) -> str | None:
@@ -68,6 +65,7 @@ def write_run_html_report(
     relevance_descriptions: Mapping[str, str] | None = None,
 ) -> None:
     benchmark = run.benchmark
+    relevance_descriptions = relevance_descriptions or {}
     measurements = [measurement for measurement in run.measurements if measurement.tool in benchmark.tools]
     feature_rows = feature_support_table_rows(run)
     if site_root is None:
@@ -81,8 +79,8 @@ def write_run_html_report(
             name=name or benchmark.name,
             breadcrumbs=breadcrumbs,
             source_labels=SOURCE_LABELS,
-            page_data=run_to_page_json(run, type_tools, relevance_descriptions or {}),
-            feature_support_relevance=FEATURE_SUPPORT_RELEVANCE,
+            page_data=run_to_page_json(run, type_tools, relevance_descriptions),
+            features_relevance=relevance_descriptions.get(FEATURE_TABLE_KEY),
             feature_rows=feature_rows,
             feature_errors=[
                 (row["label"], tool, reason)
