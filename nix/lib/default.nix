@@ -151,6 +151,14 @@ let
         } > $out/result_size.json
       '';
 
+    writeJobCountFlakeRepo =
+      { pkgs, jobCountsByRepo }:
+      pkgs.runCommand "independent-package-job-flake" { } ''
+        mkdir $out
+        cp ${./independent_package_job_flake/flake.nix} $out/flake.nix
+        echo ${lib.escapeShellArg (builtins.toJSON jobCountsByRepo)} > $out/repository_job_counts.json
+      '';
+
     writeModuleOptionCountsJobFlakeRepo =
       {
         pkgs,
