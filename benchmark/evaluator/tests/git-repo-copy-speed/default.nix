@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+{
+  pkgs,
+  lib,
+  lib-perf,
+  ...
+}:
+{
+  name = "Git Repository Copy Speed Test";
+  description = "Evaluate a flake in a Git repository with 50,000 files of 4 KiB. The result is the additional time compared to a repository with 2 files.";
+  steps = [
+    ../../evaluator_test_steps.py
+    ./large_repo_timing_test.py
+  ];
+  flake = lib-perf.writeSelfSourceJobFlake pkgs;
+  repositoryNames = [
+    "few-files"
+    "many-files"
+  ];
+  machines.client = lib.recursiveUpdate (import ../../evaluator_machine.nix) {
+    configuration.environment.systemPackages = [ pkgs.openssl ];
+  };
+  possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  metrics =
+    lib.genAttrs
+      [
+        "first_eval_us_per_file"
+        "eval_us_per_file_after_one_file_commit"
+      ]
+      (_: {
+        unit = "µs/file";
+      });
+  timeoutSeconds = 3600;
+  expectedMeasurementMinutes = 5;
+  knownLimits = [
+    "The second result is an evaluation after a commit that changes one file. It is also divided by the number of all files."
+    "The files contain random text in 200 folders. Real repositories mix small and large files."
+    "The only package of the flake needs the path of the repository in the Nix store, so no tool can skip the copy."
+    "Gradient is a server and fetches the repository from a Git server on the same machine for every commit. It also compresses the repository and saves it in its binary cache before it reports the evaluation as finished. The other tools read the repository from the disk and only copy it into the Nix store. The repository has only a few commits and Git packed its files into one archive like after a clone. A long history can make the download slower."
+    "Tools that use the Git code of Nix differ only in the work around it."
+    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, so the test adds the commit to the address of the flake."
+  ];
+}
