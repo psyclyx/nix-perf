@@ -2,40 +2,15 @@
 # SPDX-License-Identifier: MIT
 
 EVALUATION_TIMEOUT_SECONDS = 1800
-PEAK_MEMORY_FILE = "/run/peak-memory-kib"
-RECORD_PEAK_MEMORY = f"""
-peak=0
-while sleep 0.05; do
-  while read -r name value _; do
-    case $name in
-      AnonPages:) process_memory=$value ;;
-      Shmem:) shared_memory=$value ;;
-    esac
-  done < /proc/meminfo
-  if [ $((process_memory + shared_memory)) -gt $peak ]; then
-    peak=$((process_memory + shared_memory))
-    echo $peak > {PEAK_MEMORY_FILE}
-  fi
-done
-"""
 
 
 def measure_flake_memory(repository_name: str) -> int:
     restart_vm_on_same_cpu_threads(client)
     wait_until_service_ready()
     sync_and_wait_for_vms_idle([client])
-    client.succeed(
-        "systemd-run --quiet --collect --unit=record-peak-memory --setenv=PATH=/run/current-system/sw/bin"
-        f" /bin/sh -c {shlex.quote(RECORD_PEAK_MEMORY)}",
-    )
-    client.wait_until_succeeds(f"test -s {PEAK_MEMORY_FILE}", timeout=60)
-    memory_before_kib = int(client.succeed(f"cat {PEAK_MEMORY_FILE}"))
+    memory_before_kib = start_memory_log_and_return_initial_use(client)
     evaluate_all_flake_jobs(repository_name, EVALUATION_TIMEOUT_SECONDS)
-    client.succeed("systemctl stop record-peak-memory.service")
-    assert client.execute("journalctl --dmesg --quiet --grep 'Out of memory'")[0] != 0, (
-        "Linux stopped a process because the machine had no free memory."
-    )
-    return int(client.succeed(f"cat {PEAK_MEMORY_FILE}")) - memory_before_kib
+    return max(stop_memory_recording(client)) - memory_before_kib
 
 
 def prepare(selected_input: str) -> None:

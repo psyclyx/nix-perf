@@ -23,6 +23,20 @@ saved_feature_errors: dict[str, str | None] = {}
 saved_feature_partial_reasons: dict[str, str] = {}
 
 
+MEMORY_USE_FILE = "/run/memory-use-kib"
+RECORD_MEMORY_USE_SCRIPT = f"""
+while sleep 0.05; do
+  while read -r name value _; do
+    case $name in
+      AnonPages:) process_memory=$value ;;
+      Shmem:) shared_memory=$value ;;
+    esac
+  done < /proc/meminfo
+  echo $((process_memory + shared_memory))
+done > {MEMORY_USE_FILE}
+"""
+
+
 class ToolFailure(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(re.sub(r"\x1b\[[0-9;]*m", "", reason).strip()[-2000:])
@@ -89,6 +103,23 @@ def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:
         return all(read_vm_cpu_time_ms(vm) - start < 500 for vm, start in zip(vms, cpu_starts, strict=True))
 
     wait_for_condition(used_little_cpu_time, timeout_seconds=600)
+
+
+def start_memory_log_and_return_initial_use(vm: Any) -> int:
+    vm.succeed(
+        "systemd-run --quiet --collect --unit=record-memory-use --setenv=PATH=/run/current-system/sw/bin"
+        f" /run/current-system/sw/bin/bash -c {shlex.quote(RECORD_MEMORY_USE_SCRIPT)}",
+    )
+    vm.wait_until_succeeds(f"test -s {MEMORY_USE_FILE}", timeout=60)
+    return int(vm.succeed(f"head -n 1 {MEMORY_USE_FILE}"))
+
+
+def stop_memory_recording(vm: Any) -> list[int]:
+    vm.succeed("systemctl stop record-memory-use.service")
+    assert "Out of memory" not in vm.succeed("journalctl --dmesg --quiet"), (
+        f"Linux stopped a process because {vm.name} had no free memory."
+    )
+    return [int(line) for line in vm.succeed(f"cat {MEMORY_USE_FILE}").splitlines()]
 
 
 def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
