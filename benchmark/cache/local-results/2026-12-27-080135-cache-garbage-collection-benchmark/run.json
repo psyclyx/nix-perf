@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-080135-cache-garbage-collection-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "d34b6a5a7c1d55900e0e3d4ecf706a16895f689948294b7ed3d8c5766d58f371",
+  "revision": "unknown",
+  "commit_time": 1798355763,
+  "app": "cache-all-garbage-collection-benchmark",
+  "started": "2026-12-27T08:01:35Z",
+  "finished": "2026-12-27T09:01:40Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
