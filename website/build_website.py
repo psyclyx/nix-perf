@@ -14,6 +14,7 @@ from agent.result_folders import (
     load_runs_from_local_results,
     load_runs_from_tool_folders,
 )
+from website.category_overview_page import write_benchmark_type_page
 from website.comparison_page_json import SOURCE_LABELS
 from website.render_pages import copy_page_assets, render_page
 from website.run_report import write_run_html_report
@@ -88,6 +89,16 @@ def build_website(
         source = measured[0].description.source if measured else None
         types_on_page.setdefault(type_name, []).append({"folder": test, "name": item.name, "source": source})
 
+    for type_name, entries in types_on_page.items():
+        write_benchmark_type_page(
+            output,
+            type_name,
+            type_heading(type_name),
+            {str(entry["folder"]): str(entry["name"]) for entry in entries},
+            {test: measured for (name, test), measured in runs_of_tests.items() if name == type_name},
+            tools[type_name],
+        )
+
     headings = list(BENCHMARK_TYPE_HEADINGS)
     names = sorted(types_on_page, key=lambda name: headings.index(name) if name in headings else len(headings))
     (output / "index.html").write_text(
@@ -108,7 +119,7 @@ def write_test_page(
     output: Path, type_name: str, test: str, item: TestDescription, runs: Sequence[LoadedRun], tools: Collection[str]
 ) -> None:
     site_root = "../../"
-    breadcrumbs = [("All tests", "index.html"), (type_heading(type_name), f"index.html#{type_name}")]
+    breadcrumbs = [("All tests", "index.html"), (type_heading(type_name), f"{type_name}/index.html")]
     page = output / type_name / test / "index.html"
     page.parent.mkdir(parents=True)
     if not runs:

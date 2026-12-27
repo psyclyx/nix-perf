@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} - nix-perf{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if measured %}
+<p class="description">Bold letters mark the best result. Underlines mark the second best result. Results that are close enough to be indistinguishable get the same mark. Rows compare only tools from the same run.</p>
+{% endif %}
+<div class="panel scroll overview">
+<table>
+<thead><tr><th scope="col">Test</th><th scope="col">Unit</th><th scope="col">Better</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
+{% for test in measured %}
+<tbody>
+<tr><th scope="rowgroup" colspan="{{ tools | length + 3 }}"><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.run.started[:10] }}</small> <small class="badge{{ " example" if test.run.source != "aws-published" }}">{{ source_labels[test.run.source] }}</small>{% if not test.run.finished %} <small class="badge example">Stopped early</small>{% endif %}</th></tr>
+{% for row in test.rows %}
+<tr><th scope="row">{{ row.label }}</th><td>{{ row.unit }}</td><td>{{ row.better }}</td>
+{% for tool in tools %}
+{% set cell = row.cells[tool] if tool in row.cells else none %}
+<td class="number">{% if not cell %}-{% elif cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}</td>
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+{% endfor %}
+{% if unmeasured %}
+<tbody>
+{% for test in unmeasured %}
+<tr><th scope="row" colspan="{{ tools | length + 3 }}"><a href="{{ test.link }}">{{ test.name }}</a> <small>No results yet</small></th></tr>
+{% endfor %}
+</tbody>
+{% endif %}
+</table>
+</div>
+{% endblock %}

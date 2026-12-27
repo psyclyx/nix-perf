@@ -366,6 +366,69 @@ def test_website_lists_tests_by_category(tmp_path: Path, make_run: MakeRun) -> N
     assert "Changed." in missing and "nix run github:wavelens/nix-perf#scheduler-all-wide" in missing
 
 
+def overview_rows(site: Path) -> list[list[str]]:
+    page = (site / "scheduler/index.html").read_text()
+    return [re.findall(r"<td class=\"number\">(.*?)</td>", row) for row in page.split("<tr>") if "<td" in row]
+
+
+@pytest.mark.parametrize(
+    ("seconds", "changes", "expected"),
+    [
+        ({}, {}, ["<strong>1.00</strong>", "<u>2.00</u>"]),
+        ({}, {"metrics": {"seconds": {"unit": "/s", "better": "higher", "smallest_relevant_difference": 0.05}}},
+         ["<u>1.00</u>", "<strong>2.00</strong>"]),
+        ({"hydra": 1.04}, {}, ["<strong>1.00</strong>", "<strong>1.04</strong>"]),
+        ({"gradient-duplicate": 1.3, "hydra": 1.2}, {}, ["<strong>1.00</strong>", "<strong>1.20</strong>"]),
+        ({"gradient-duplicate": 1.3}, {}, ["<strong>1.00</strong>", "<u>2.00</u>"]),
+    ],
+)
+def test_overview_marks_best_and_second_best_results(
+    tmp_path: Path, make_run: MakeRun, seconds: dict[str, float], changes: dict[str, Any], expected: list[str]
+) -> None:
+    make_run({**SECONDS, **seconds}, size="single", changes=changes).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert overview_rows(tmp_path / "site") == [expected]
+
+
+def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS, failed_tool="hydra").write(tmp_path / "run")
+    types = {"scheduler": BenchmarkType(["gradient", "hydra", "nix"], {})}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert overview_rows(tmp_path / "site") == [["1.00", "failed", "-"]]
+
+
+def test_overview_adds_older_runs_only_for_new_tools(tmp_path: Path, make_run: MakeRun) -> None:
+    folders = [tmp_path / name for name in ("newest", "repeated", "other-tool")]
+    for number, folder in enumerate(folders):
+        run = make_run(SECONDS, name=folder.name)
+        if folder.name == "other-tool":
+            tools = {"nix": {"version": "1.0", "start_program": "/bin/start-nix"}}
+            changes = {"tools": tools, "duplicate_tool": "nix"}
+            run = make_run({"nix": 3.0, "nix-duplicate": 3.0}, name=folder.name, changes=changes)
+        replace(run, description=replace(run.description, started=f"2030-01-0{9 - number}T00:00:00Z")).write(folder)
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", folders)
+    assert overview_rows(tmp_path / "site") == [["<strong>1.00</strong>", "<u>2.00</u>", "-"], ["-", "-", "3.00"]]
+    links = linked_pages(tmp_path / "site/scheduler/index.html")
+    assert (tmp_path / "site/runs/other-tool/index.html").resolve() in links
+
+
+def test_overview_counts_fully_supported_features(tmp_path: Path, make_run: MakeRun) -> None:
+    features = {"ifd": "Import from derivation", "recursive": "Recursive Nix"}
+    run = make_run(SECONDS, changes={"metrics": {}, "features": features})
+    measurements = [
+        replace(
+            item,
+            metrics={},
+            feature_errors=dict.fromkeys(features),
+            feature_partial_reasons={"ifd": "only on the server"} if item.tool == "hydra" else {},
+        )
+        for item in run.measurements
+    ]
+    replace(run, measurements=measurements).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert overview_rows(tmp_path / "site") == [["<strong>2</strong>", "<u>1</u>"]]
+
+
 def test_website_is_not_built_into_an_existing_folder(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="already exists"):
         build_website({}, tmp_path, tmp_path)
@@ -382,7 +445,7 @@ def test_pages_load_only_their_own_files(tmp_path: Path, make_run: MakeRun) -> N
     benchmark = create_tool_folders(tmp_path / "benchmark")
     build_website(TYPES, benchmark, tmp_path / "site", [tmp_path / "run"])
     pages = list((tmp_path / "site").rglob("*.html"))
-    assert len(pages) == 3
+    assert len(pages) == 4
     for page in pages:
         files = re.findall(r'(?:<script src|<link rel="stylesheet" href)="([^"]+)"', page.read_text())
         assert files and all((page.parent / file).is_file() for file in files)

@@ -51,6 +51,9 @@ p, li { max-width: 70ch; }
 .tests a:focus-visible { outline-offset: -3px; }
 .tests small { color: var(--quiet); font-weight: 400; font-size: 0.875rem; }
 
+.category { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; margin: 2.25rem 0 0.75rem; }
+.category h2 { margin: 0; }
+
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-bottom: 0.75rem; font-size: 0.925rem; }
 .breadcrumbs a + a::before { content: "/"; display: inline-block; margin-right: 0.5rem; color: var(--quiet); }
 .description { margin: 0.5rem 0 0; color: var(--quiet); }
@@ -99,6 +102,22 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .partly-supported { color: light-dark(#8a6100, #f2c744); }
 :is(th, td):last-child { padding-right: 0; }
 
+.overview { margin-top: 1.75rem; }
+.overview table { border-block: 2px solid var(--text); }
+.overview :is(th, td) { border: 0; padding-block: 0.3rem; color: var(--text); }
+.overview :is(th, td):not(:last-child) { padding-right: 1.1rem; }
+.overview thead th { border-bottom: 1px solid var(--text); padding-block: 0.6rem; font-weight: 600; }
+.overview tbody + tbody { border-top: 1px solid var(--edge); }
+.overview tbody tr:first-child > * { padding-top: 0.8rem; }
+.overview tbody tr:last-child > * { padding-bottom: 0.8rem; }
+.overview [colspan] { font-size: 1rem; font-weight: 600; }
+.overview small { margin-left: 0.4rem; color: var(--quiet); font-weight: 400; }
+.overview .badge { color: var(--text); }
+.overview tbody th[scope="row"]:not([colspan]) { padding-left: 1rem; min-width: 14rem; font-size: 0.925rem; font-weight: 400; white-space: normal; }
+.overview td:not(.number) { color: var(--quiet); font-size: 0.875rem; }
+.overview strong { font-weight: 750; }
+.overview u { text-underline-offset: 0.2em; }
+
 pre { background: var(--band); padding: 0.85rem 1rem; margin: 0.75rem 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; border-radius: 0.5rem; }
 button { font: inherit; font-weight: 550; color: var(--panel); background: var(--text); border: 0; border-radius: 0.5rem; padding: 0.45rem 1rem; cursor: pointer; }
 .panel ul:not(.files) { padding-left: 1.2rem; }
@@ -115,6 +134,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   figcaption small { display: block; margin-left: 0; }
   table { font-size: 0.9rem; }
   th, td { padding-right: 1rem; }
+  .overview tbody th[scope="row"]:not([colspan]) { min-width: 10rem; }
   .tests a { flex-direction: column; align-items: flex-start; }
   dl { grid-template-columns: 1fr; gap: 0; }
   dd { margin-bottom: 0.7rem; }

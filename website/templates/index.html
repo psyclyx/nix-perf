@@ -3,7 +3,10 @@
 <h1>Nix benchmarks</h1>
 {% for type in types %}
 <section id="{{ type.name }}">
+<div class="category">
 <h2>{{ type.heading }}</h2>
+<a href="{{ type.name }}/index.html">Compare all tools</a>
+</div>
 <ul class="panel tests">
 {% for test in type.tests %}
 <li><a href="{{ type.name }}/{{ test.folder }}/index.html">{{ test.name }}
