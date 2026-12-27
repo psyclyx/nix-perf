@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+{
+  pkgs,
+  lib,
+  lib-perf,
+  ...
+}:
+let
+  programs = pkgs.buildEnv {
+    name = "random-file-programs";
+    paths = [
+      pkgs.coreutils
+      pkgs.openssl.bin
+    ];
+    pathsToLink = [ "/bin" ];
+  };
+  configuration.system.extraDependencies = [ programs ];
+in
+{
+  name = "Build Result Transfer Speed Test";
+  description = "One package writes 1 GiB of random text on a builder, as one file or as 8,192 files. The result is the speed at which it reaches the server.";
+  steps = ./build_and_measure_transfer_speed.py;
+  flake = lib-perf.writeRandomFilesJobFlakeRepo {
+    inherit pkgs programs;
+    totalBytes = 1024 * 1024 * 1024;
+    smallFileBytes = 128 * 1024;
+  };
+  repositoryNames = [
+    "deleted-file"
+    "large-file"
+    "small-files"
+  ];
+  machines = {
+    client = {
+      inherit configuration;
+      memoryMiB = 4 * 1024;
+      diskMiB = 16 * 1024;
+    };
+    server = {
+      inherit configuration;
+      cpuCores = 4;
+      memoryMiB = 16 * 1024;
+      diskMiB = 32 * 1024;
+    };
+    builder = {
+      inherit configuration;
+      cpuCores = 2;
+      memoryMiB = 4 * 1024;
+      diskMiB = 32 * 1024;
+    };
+  };
+  possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  metrics = {
+    build_result_transfer_mebibytes_per_second = {
+      unit = "MiB/s";
+      better = "higher";
+    };
+    small_file_transfer_speed = {
+      unit = "MiB/s";
+      better = "higher";
+    };
+    cpu_seconds_per_gib.unit = "s/GiB";
+  };
+  timeoutSeconds = 3600;
+  expectedMeasurementMinutes = 10;
+  knownLimits = [
+    "Every measurement builds each package 3 times in a changing order and uses the median."
+    "The transfer time is the difference to a build that writes the same text as one file and deletes it. It includes everything that Nix does with a finished package on the builder, such as the calculation of its hash."
+    "The third result is the processor time of all machines for the package with one file, also as the difference to the build that deletes it. It includes the work that follows the build."
+    "Nix and Hydra copy the package into the Nix store of the server. Gradient compresses it and saves it in its own binary cache on the server. The time stops when the tool reports a finished build. The test then checks that the server lists the package and can deliver it unchanged."
+    "The text compresses to about 75% of its size. Most real packages compress better."
+    "One builder sends one package at a time. The results say nothing about many transfers at the same time."
+    "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
+    "All virtual machines run on the same computer. The results don't include the limits of a real network."
+  ];
+}

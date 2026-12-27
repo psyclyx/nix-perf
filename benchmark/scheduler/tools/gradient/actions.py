@@ -87,3 +87,12 @@ def build_log_command(derivation: str) -> str:
     [build] = [build["id"] for build in builds if build["name"] == Path(derivation).name]
     headers = ["--header", "Accept: text/plain", "--header", f"Authorization: Bearer {gradient_session['token']}"]
     return shlex.join(["curl", "--fail", "--silent", *headers, f"{GRADIENT_URL}/builds/{build}/log"])
+
+
+def check_package_listed(store_path: str) -> None:
+    client.succeed(f"nix path-info --store http://server/cache/main {store_path}")
+
+
+def verify_delivered_package(store_path: str) -> None:
+    download = ["nix", "copy", "--from", "http://server/cache/main", "--to", "/root/delivered-packages", store_path]
+    client.succeed(shlex.join([*download, "--option", "trusted-public-keys", call_gradient("/caches/main/public-key")]))
