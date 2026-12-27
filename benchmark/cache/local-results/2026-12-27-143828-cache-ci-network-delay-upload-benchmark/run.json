@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-143828-cache-ci-network-delay-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "8264158c0b8a750d0e139bd968e32b6f5d39b390bb884eb02bee68086d2701ee",
+  "revision": "unknown",
+  "commit_time": 1798381236,
+  "app": "cache-all-ci-network-delay-upload-benchmark",
+  "started": "2026-12-27T14:38:28Z",
+  "finished": "2026-12-27T15:20:05Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
