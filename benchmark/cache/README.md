@@ -23,6 +23,7 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 - `tiny-package-upload-download-32k`: the same test with 32,000 packages, for a quick comparison with `--size single`
 - `missing-package-404-benchmark`: One client asks for 10,000 packages that the cache doesn't have, over one connection. The cache holds 32,000 other packages. An empty web server shows the fastest possible time.
 - `already-cached-upload-benchmark`: One client uploads 10,000 packages that the cache already has, without and with a network delay of 20 ms.
+- `large-package-upload-download-benchmark`: One client uploads and downloads a package with a single file of 2 GiB. The results are speed, processor time and compression.
 
 The download tests use a server with 32 GiB of memory and a client and an S3 storage with 8 GiB each. All three have 4 CPU cores. The tests for missing and already cached packages use the same machines. The tests with tiny packages use the same server and S3 storage, but 16 clients with 2 CPU cores and 4 GiB of memory each. One measurement needs about 110 GiB of memory.
 

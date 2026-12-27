@@ -7,28 +7,20 @@
   storageVmDelayMs ? 0,
 }:
 let
-  packages = {
-    emacs = pkgs.emacs-nox;
-    inherit (pkgs)
-      ffmpeg
-      firefox
-      gimp
-      inkscape
-      vlc
-      ;
-  };
+  packageLinks = import ./large_test_package_links.nix { inherit pkgs lib; };
   storage = import ./cache_storage.nix { inherit pkgs lib; };
 in
 {
-  steps = ./test_steps.py;
+  steps = [
+    ./cache_benchmark_setup.py
+    ./test_steps.py
+  ];
   machines = {
     server = {
       cpuCores = 4;
       memoryMiB = 32 * 1024;
       diskMiB = 32 * 1024;
-      configuration.environment.etc = lib.mapAttrs' (
-        name: package: lib.nameValuePair "package-links/${name}" { source = package; }
-      ) packages;
+      configuration.environment.etc = packageLinks;
     };
     storage = {
       cpuCores = 4;
@@ -42,7 +34,7 @@ in
       diskMiB = 32 * 1024;
     };
   };
-  possibleInputs = lib.attrNames packages;
+  possibleInputs = map (lib.removePrefix "package-links/") (lib.attrNames packageLinks);
   metrics = {
     seconds = { };
     client_received_megabytes.unit = "MB";

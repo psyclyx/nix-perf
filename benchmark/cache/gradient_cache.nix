@@ -23,7 +23,10 @@ in
         storageConfiguration
       ];
       services.gradient = {
-        nar.hotCacheBytes = 16 * 1024 * 1024 * 1024;
+        nar = {
+          hotCacheBytes = 16 * 1024 * 1024 * 1024;
+          maxUploadSize = 4 * 1024 * 1024 * 1024;
+        };
         http = {
           cacheRequestsPerSecond = 1000000;
           cacheRequestBurst = 1000000;

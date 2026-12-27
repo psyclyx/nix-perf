@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+EMPTY_STORE_DIR = "/root/empty-store"
+
 
 def create_packages_command(package_count: int, password: str) -> str:
     return (
@@ -10,6 +12,26 @@ def create_packages_command(package_count: int, password: str) -> str:
         " | base64 --wrap=0 | split --bytes=3000 --numeric-suffixes --suffix-length=6 - package-"
         " && find . -type f | xargs --max-args=1000 nix-store --add > /root/package-paths"
     )
+
+
+def restart_cache_and_clear_file_caches() -> None:
+    storage.succeed("systemctl restart garage.service")
+    storage.wait_for_open_port(3900)
+    restart_cache_and_database()
+    wait_until_cache_accepts_uploads()
+    for machine in (server, storage):
+        machine.succeed("sync && echo 3 > /proc/sys/vm/drop_caches")
+
+
+def create_download_command(store_path: str) -> str:
+    download = ["nix-store", "--realise", store_path, "--store", EMPTY_STORE_DIR]
+    download += ["--option", "substituters", get_binary_cache_url()]
+    download += ["--option", "trusted-public-keys", nix_signing_public_key()]
+    return shlex.join(download)
+
+
+def read_client_received_bytes() -> int:
+    return int(client.succeed("cat /sys/class/net/eth1/statistics/rx_bytes"))
 
 
 def wait_for_postgres_statistics() -> None:
