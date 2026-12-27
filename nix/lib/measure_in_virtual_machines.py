@@ -75,6 +75,22 @@ def read_vm_cpu_time_ms(vm: Any) -> float:
     return ticks * 1000 / int(vm.succeed("getconf CLK_TCK"))
 
 
+def sum_vm_cpu_time_seconds() -> float:
+    return sum(map(read_vm_cpu_time_ms, machines_qemu)) / 1000
+
+
+def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:
+    for vm in vms:
+        vm.succeed("sync")
+
+    def used_little_cpu_time() -> bool:
+        cpu_starts = [read_vm_cpu_time_ms(vm) for vm in vms]
+        time.sleep(5)
+        return all(read_vm_cpu_time_ms(vm) - start < 500 for vm, start in zip(vms, cpu_starts, strict=True))
+
+    wait_for_condition(used_little_cpu_time, timeout_seconds=600)
+
+
 def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
     command = ["curl", "--fail", "--silent", "--show-error", "--cookie", "cookies", "--cookie-jar", "cookies"]
     command += ["--request", method, "--header", "Accept: application/json"]
@@ -94,7 +110,7 @@ def create_client_git_repository(repository_name: str, flake_directory: str, sys
     client.succeed(
         f"cp -rT --no-preserve=mode {flake_directory} {repository}",
         f"echo {selected} > {repository}/benchmark.json",
-        f"{git} init --quiet --initial-branch=main && {git} add --all",
+        f"{git} init --quiet --initial-branch=main && {git} config maintenance.auto false && {git} add --all",
         "GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z "
         f"{git} commit --quiet --message=flake",
         f"chown -R git:git {repository}",

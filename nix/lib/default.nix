@@ -131,6 +131,33 @@ let
         } > $out/log_size.json
       '';
 
+    writeRandomFilesJobFlakeRepo =
+      {
+        pkgs,
+        programs,
+        totalBytes,
+        smallFileBytes,
+      }:
+      pkgs.runCommand "random-files-job-flake" { } ''
+        mkdir $out
+        cp ${./random_files_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              programs = "${programs}";
+              inherit totalBytes smallFileBytes;
+            }
+          )
+        } > $out/result_size.json
+      '';
+
+    writeSelfSourceJobFlake =
+      pkgs:
+      pkgs.runCommand "self-source-job-flake" { } ''
+        mkdir $out
+        cp ${./self_source_job_flake/flake.nix} $out/flake.nix
+      '';
+
     writeSingleFeatureFlake =
       pkgs:
       pkgs.runCommand "single-feature-flake" { } ''

@@ -9,15 +9,6 @@ def read_log_size() -> dict[str, int]:
     return size
 
 
-def wait_for_server_cpu_idle() -> None:
-    def used_little_cpu_time() -> bool:
-        cpu_start = read_vm_cpu_time_ms(server)
-        time.sleep(5)
-        return read_vm_cpu_time_ms(server) - cpu_start < 500
-
-    wait_for_condition(used_little_cpu_time, timeout_seconds=600)
-
-
 def prepare(selected_input: str) -> None:
     server.wait_until_succeeds("curl --fail --silent https://client/nix-cache-info", timeout=60)
     wait_for_ci_and_builder()
@@ -33,12 +24,12 @@ def measure(selected_input: str) -> None:
     server_cpu_milliseconds = {}
     # The logs of the last flake stay readable for the check.
     for name in ("discarded-lines", "printed-lines"):
-        wait_for_server_cpu_idle()
+        sync_and_wait_for_vms_idle([server])
         cpu_start = read_vm_cpu_time_ms(server)
         start = time.monotonic()
         evaluate_and_build_flake(name, BUILD_TIMEOUT_SECONDS)
         milliseconds[name] = (time.monotonic() - start) * 1000
-        wait_for_server_cpu_idle()
+        sync_and_wait_for_vms_idle([server])
         server_cpu_milliseconds[name] = read_vm_cpu_time_ms(server) - cpu_start
     for metric, results in (
         ("microseconds_per_log_line", milliseconds),
