@@ -14,6 +14,14 @@ def create_packages_command(package_count: int, password: str) -> str:
     )
 
 
+def upload_paths_from_command(upload_command: str, print_paths: str, packages_per_command: int) -> float:
+    upload = f"XDG_CACHE_HOME=$(mktemp --directory) {upload_command} \"$@\""
+    upload_all = f"xargs --max-args={packages_per_command} sh -c {shlex.quote(upload)} upload > /root/upload.log 2>&1"
+    start = time.monotonic()
+    client.succeed(f"{print_paths} | {upload_all}")
+    return (time.monotonic() - start) * 1000
+
+
 def restart_cache_and_clear_file_caches() -> None:
     storage.succeed("systemctl restart garage.service")
     storage.wait_for_open_port(3900)

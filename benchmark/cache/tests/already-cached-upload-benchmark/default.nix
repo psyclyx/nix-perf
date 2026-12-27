@@ -57,7 +57,7 @@ in
     "Upload commands receive 1,000 packages each. The commands run in sequence. They start with the default settings of the tool. They have no saved data from earlier uploads. The tools differ in the number of concurrent requests they send."
     "The first and second results each cover 10,000 packages uploaded 10 times. The third result is an average over 100 commands. A single upload can finish in under a second, which is too short for accurate timing."
     "The second result is the same upload with a network delay of 20 ms from the client to all other machines. It shows how many times a tool waits for an answer."
-    "The third result is the time of one command with one package. It shows the time for the start of the program and the login."
+    "The third result is the time of one command with one package. It shows the time for the start of the program and the connection. harmonia also logs in over SSH every time. The other tools use an access token or key from before the measurement."
     "The fourth result is the data that the client sent per package, as an average over the 10 uploads without network delay. The cache already had all packages. It includes the requests and most network headers. A package is about 2,300 bytes after compression, so any larger result means that the tool sent the packages again."
     "The packages have no dependencies. Tools that check all dependencies of a package need more time for real packages."
     "harmonia has no upload. The client copies packages with Nix over SSH into the Nix store of the server."

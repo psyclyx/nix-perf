@@ -23,11 +23,12 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 - `tiny-package-upload-download-32k`: the same test with 32,000 packages, for a quick comparison with `--size single`
 - `missing-package-404-benchmark`: One client asks for 10,000 packages that the cache doesn't have, over one connection. The cache holds 32,000 other packages. An empty web server shows the fastest possible time.
 - `already-cached-upload-benchmark`: One client uploads 10,000 packages that the cache already has, without and with a network delay of 20 ms.
+- `ci-network-delay-upload-benchmark`: One client uploads new packages with a network delay of 20 ms and 80 ms. The results show how many network round trips an upload waits for, with 1,000 packages and with a single package.
 - `large-package-upload-download-benchmark`: One client uploads and downloads a package with a single file of 2 GiB. The results are speed, processor time and compression.
 - `garbage-collection-benchmark`: One client uploads 60,100 packages and the cache deletes the 10,100 packages that are older than 14 days, in two runs. The results are the time per deleted package and the time to find a few unused packages.
 - `storage-per-package-rebuild`: Upload many packages with a total size of 1 GiB to a binary cache. Then upload three rebuilds of all these packages. The rebuilds differ only in the store paths inside the files. The results show the storage needed for the first upload and the additional storage for each rebuild.
 
-The download tests use a server with 32 GiB of memory and a client and an S3 storage with 8 GiB each. All three have 4 CPU cores. The tests for missing, already cached and unused packages use the same machines. The tests with tiny packages use the same server and S3 storage, but 16 clients with 2 CPU cores and 4 GiB of memory each. One measurement needs about 110 GiB of memory.
+The download tests use a server with 32 GiB of memory and a client and an S3 storage with 8 GiB each. All three have 4 CPU cores. The tests for missing, already cached and unused packages and the test with a network delay use the same machines. The tests with tiny packages use the same server and S3 storage, but 16 clients with 2 CPU cores and 4 GiB of memory each. One measurement needs about 110 GiB of memory.
 
 The S3 storage is Garage, set up in `cache_storage.nix`. It also runs for tools that don't use it.
 

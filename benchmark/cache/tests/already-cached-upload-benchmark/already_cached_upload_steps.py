@@ -12,13 +12,9 @@ def get_sent_bytes() -> int:
 
 
 def time_cached_package_uploads(package_count: int, packages_per_command: int, repeat_count: int = 1) -> float:
-    upload = f"XDG_CACHE_HOME=$(mktemp --directory) {get_upload_command()} \"$@\""
-    reupload = f"xargs --max-args={packages_per_command} sh -c {shlex.quote(upload)} upload > /root/upload.log 2>&1"
-    start = time.monotonic()
-    client.succeed(
-        f"for repeat in $(seq {repeat_count}); do shuf --head-count={package_count} /root/package-paths; done | {reupload}"
-    )
-    return (time.monotonic() - start) * 1000 / (package_count * repeat_count)
+    print_paths = f"for repeat in $(seq {repeat_count}); do shuf --head-count={package_count} /root/package-paths; done"
+    milliseconds = upload_paths_from_command(get_upload_command(), print_paths, packages_per_command)
+    return milliseconds / (package_count * repeat_count)
 
 
 def prepare(selected_input: str) -> None:
