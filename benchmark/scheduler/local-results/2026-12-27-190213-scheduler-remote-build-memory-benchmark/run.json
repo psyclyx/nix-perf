@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-190213-scheduler-remote-build-memory-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "6aca23884c698567921bfd7e640634c970dd40e6a0280163414051d594c70635",
+  "revision": "unknown",
+  "commit_time": 1798397990,
+  "app": "scheduler-all-remote-build-memory-benchmark",
+  "started": "2026-12-27T19:02:13Z",
+  "finished": "2026-12-27T19:44:10Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
