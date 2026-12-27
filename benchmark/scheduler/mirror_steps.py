@@ -3,7 +3,8 @@
 
 
 def count_built_outputs() -> int:
-    mirror_packages = r"/-mirror-[0-9]+-[a-z0-9_-]+$/p"
+    # The served flake of the test is a store path on the builders too (…-mirror-8-flake); it is not a built package.
+    mirror_packages = r"/-mirror-[0-9]+-flake$/d; /-mirror-[0-9]+-[a-z0-9_-]+$/p"
     for builder in running_vms_for_machine_name("builder"):
         builder.succeed(f"nix path-info --all | sed -nE '{mirror_packages}' > /tmp/shared/{builder.name}-packages")
     # Builders copy packages from each other, so each package counts only once.
