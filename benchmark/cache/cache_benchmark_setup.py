@@ -23,8 +23,8 @@ def restart_cache_and_clear_file_caches() -> None:
         machine.succeed("sync && echo 3 > /proc/sys/vm/drop_caches")
 
 
-def create_download_command(store_path: str) -> str:
-    download = ["nix-store", "--realise", store_path, "--store", EMPTY_STORE_DIR]
+def create_download_command(*store_paths: str) -> str:
+    download = ["nix-store", "--realise", *store_paths, "--store", EMPTY_STORE_DIR]
     download += ["--option", "substituters", get_binary_cache_url()]
     download += ["--option", "trusted-public-keys", nix_signing_public_key()]
     return shlex.join(download)
