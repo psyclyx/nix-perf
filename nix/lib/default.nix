@@ -151,6 +151,23 @@ let
         } > $out/result_size.json
       '';
 
+    writeDependencyChainJobFlakeRepo =
+      {
+        pkgs,
+        packagesPerDependencyGroup,
+        dependencyGroupCountsPerChain,
+        buildsPerChain,
+      }:
+      pkgs.runCommand "dependency-chain-job-flake" { } ''
+        mkdir $out
+        cp ${./dependency_chain_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON { inherit packagesPerDependencyGroup dependencyGroupCountsPerChain buildsPerChain; }
+          )
+        } > $out/dependency_build_counts.json
+      '';
+
     writeJobCountFlakeRepo =
       { pkgs, jobCountsByRepo }:
       pkgs.runCommand "independent-package-job-flake" { } ''
