@@ -1,0 +1,126 @@
+{
+  "description": "Upload 1 GiB of real packages and 3 rebuilds of them. In the rebuilds only the store paths inside the files are different, like after a change of a dependency. The results show how much storage the first upload and every rebuild need.",
+  "duplicate_tool": "attic",
+  "expected_measurement_minutes": 10,
+  "features": {},
+  "known_limits": [
+    "The packages come from the dependencies of Firefox, GIMP and 4 other programs, in a random order until they have 1 GiB. Every rebuild has a new name and a new hash in each store path inside the files and links. Everything else is the same.",
+    "Other changes, like a new compiler, change more than store paths. Then attic finds fewer equal parts and its advantage is smaller. The other tools store a changed package completely in both cases.",
+    "The packages don't depend on each other in the Nix database, because Nix doesn't know the new store paths inside them.",
+    "Storage is the size of all objects in the S3 bucket plus the folders on the server that contain packages. The tool's database doesn't count.",
+    "attic splits packages of 64 KiB or more into parts and stores equal parts only once. This saves storage, but a download needs more requests. This test doesn't measure the download speed.",
+    "Some packages, like fonts, contain no store paths and are the same in every rebuild. attic, niks3 and nix-s3-direct store them once. Gradient and harmonia store them again.",
+    "Every tool compresses with its own default settings. nix-s3-direct uses zstd like Gradient and niks3, because the default of Nix is the slower xz.",
+    "harmonia serves the uncompressed Nix store of the server. The option `auto-optimise-store` of Nix can store equal files only once. It is off, like by default.",
+    "Garage can store identical parts of objects once on disk. The results don't include this saving. They use the object size from S3 instead.",
+    "File size is the length of a file. Disk usage is different, because files live in disk blocks. Many small files can use more space than their combined size. Harmonia's uncompressed packages are one example."
+  ],
+  "machines": {
+    "client": {
+      "cpu_cores": 4,
+      "disk_mib": 32768,
+      "memory_mib": 8192,
+      "vm_names": [
+        "client"
+      ]
+    },
+    "server": {
+      "cpu_cores": 4,
+      "disk_mib": 32768,
+      "memory_mib": 32768,
+      "vm_names": [
+        "server"
+      ]
+    },
+    "storage": {
+      "cpu_cores": 4,
+      "disk_mib": 32768,
+      "memory_mib": 8192,
+      "vm_names": [
+        "storage"
+      ]
+    }
+  },
+  "metrics": {
+    "first_upload_stored_percent_of_uncompressed_package_size": {
+      "better": "lower",
+      "smallest_relevant_difference": 0.05,
+      "unit": "%"
+    },
+    "rebuild_extra_stored_percent_of_uncompressed_package_size": {
+      "better": "lower",
+      "smallest_relevant_difference": 0.05,
+      "unit": "%"
+    }
+  },
+  "name": "Storage Needed After Rebuilds Test",
+  "possible_inputs": [
+    "salt-1",
+    "salt-2",
+    "salt-3",
+    "salt-4",
+    "salt-5",
+    "salt-6",
+    "salt-7",
+    "salt-8",
+    "salt-9",
+    "salt-10",
+    "salt-11",
+    "salt-12",
+    "salt-13",
+    "salt-14",
+    "salt-15",
+    "salt-16",
+    "salt-17",
+    "salt-18",
+    "salt-19",
+    "salt-20"
+  ],
+  "schema_version": 1,
+  "sizes": {
+    "full": {
+      "inputs_per_machine_set": 5,
+      "machine_sets": 5,
+      "repetitions": 5
+    },
+    "single": {
+      "inputs_per_machine_set": 1,
+      "machine_sets": 1,
+      "repetitions": 1
+    },
+    "small": {
+      "inputs_per_machine_set": 1,
+      "machine_sets": 3,
+      "repetitions": 2
+    }
+  },
+  "test": "storage-per-package-rebuild",
+  "timeout_seconds": 3600,
+  "tools": {
+    "attic": {
+      "start_program": "/nix/store/p0an3186bkfpvylqzzl6zhqw1l69a7x1-start-virtual-machines/bin/start-virtual-machines",
+      "version": "0-unstable-2026-07-06"
+    },
+    "gradient-file": {
+      "start_program": "/nix/store/qgcp4451w2gzfvw0q1wflr3fkpa5lvhc-start-virtual-machines/bin/start-virtual-machines",
+      "version": "main b61d9bf"
+    },
+    "gradient-s3": {
+      "start_program": "/nix/store/s44h7frwilbw5r68dk2rvmay83348ixn-start-virtual-machines/bin/start-virtual-machines",
+      "version": "main b61d9bf"
+    },
+    "harmonia": {
+      "start_program": "/nix/store/0vr19p54cwbcbwd3hx5c7cidjqpkfz71-start-virtual-machines/bin/start-virtual-machines",
+      "version": "3.3.0"
+    },
+    "niks3": {
+      "start_program": "/nix/store/797sf4y1bx1jm226ijxhfm8flfc5h2lz-start-virtual-machines/bin/start-virtual-machines",
+      "version": "1.20.0 fad8dfb"
+    },
+    "nix-s3-direct": {
+      "start_program": "/nix/store/yg81vnl0hzs5k4hqr9ymjavzkkz99a3s-start-virtual-machines/bin/start-virtual-machines",
+      "version": "2.35.6"
+    }
+  },
+  "type": "cache"
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-174206-cache-already-cached-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "a0c08527ffaf83cd6516bb5e48990c6392be060eb5aded3ac1612c5caa4291b6",
+  "revision": "unknown",
+  "commit_time": 1798306801,
+  "app": "cache-all-already-cached-upload-benchmark",
+  "started": "2026-12-26T17:42:06Z",
+  "finished": "2026-12-26T18:11:13Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-053814-scheduler-unchanged-package-check-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "c24f8516d639d6a8177178971a6562a382c7c2a5060eae8001c90b30c048555d",
+  "revision": "unknown",
+  "commit_time": 1798346230,
+  "app": "scheduler-hydra-unchanged-package-check-speed",
+  "started": "2026-12-27T05:38:14Z",
+  "finished": "2026-12-27T05:54:22Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -323,7 +323,6 @@ def test_website_prefers_official_runs_over_newer_local_ones(tmp_path: Path, mak
     ("changes", "message"),
     [
         ({"source": RunSource.AWS_PUBLISHED}, "official run"),
-        ({"revision": "a" * 40 + "-dirty"}, "uncommitted code"),
         ({"finished": None}, "did not finish"),
     ],
 )
@@ -337,6 +336,15 @@ def test_local_results_reject_unsuitable_runs(
     changed.write(tmp_path / "scheduler/local-results/copied-by-hand")
     with pytest.raises(ValueError, match=message):
         build_website(TYPES, tmp_path, tmp_path / "site")
+
+
+def test_local_results_accept_runs_of_uncommitted_code(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS)
+    folder = copy_run_to_local_results(
+        replace(run, description=replace(run.description, revision="unknown")), tmp_path / "benchmark"
+    )
+    build_website(TYPES, tmp_path / "benchmark", tmp_path / "site")
+    assert "was not committed" in (tmp_path / f"site/runs/{folder.name}/index.html").read_text()
 
 
 def test_website_lists_tests_by_category(tmp_path: Path, make_run: MakeRun) -> None:

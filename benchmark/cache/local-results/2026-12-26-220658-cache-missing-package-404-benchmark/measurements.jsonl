@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-3", "machine_set": 0, "metrics": {"ms_per_missing_package": 1.448933438793756, "ms_per_missing_package_empty_web_server": 0.8374577969079837}, "position": 0, "repetition": 0, "tool": "attic"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-3", "machine_set": 0, "metrics": {"ms_per_missing_package": 1.1927217123098672, "ms_per_missing_package_empty_web_server": 0.6298244978068397}, "position": 1, "repetition": 0, "tool": "attic-duplicate"}

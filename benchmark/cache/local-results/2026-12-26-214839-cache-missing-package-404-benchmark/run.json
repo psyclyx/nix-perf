@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-214839-cache-missing-package-404-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3c3def9812a344ff9e54c87e4d2093188a522729bb142822cbde095cceb6d045",
+  "revision": "unknown",
+  "commit_time": 1798321624,
+  "app": "cache-niks3-missing-package-404-benchmark",
+  "started": "2026-12-26T21:48:39Z",
+  "finished": "2026-12-26T21:58:00Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

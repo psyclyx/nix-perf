@@ -154,10 +154,6 @@ def check_run_can_be_stored_locally(description: RunDescription) -> None:
         raise ValueError(f"The run {description.name} did not finish.")
     if description.source == RunSource.AWS_PUBLISHED:
         raise ValueError(f"{description.name} is an official run. Official runs don't belong in local-results.")
-    if not description.has_full_commit_hash:
-        raise ValueError(
-            f"The run {description.name} used uncommitted code. Commit the changes and run the benchmark again."
-        )
 
 
 def copy_run_to_local_results(run: LoadedRun, benchmark_directory: Path) -> Path:

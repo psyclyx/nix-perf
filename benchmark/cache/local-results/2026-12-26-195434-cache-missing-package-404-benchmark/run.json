@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-195434-cache-missing-package-404-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "e7b90fd88a9781818dcfbf4b4138e44d77ff907fb32d4fefd25d8ba1d09bd584",
+  "revision": "unknown",
+  "commit_time": 1798314822,
+  "app": "cache-gradient-file-missing-package-404-benchmark",
+  "started": "2026-12-26T19:54:34Z",
+  "finished": "2026-12-26T20:06:18Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

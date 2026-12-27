@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-024933-scheduler-build-result-transfer-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "77474e2f8e88319de8fa375a01296618986e3febf129c5d8cd48973202dc7c5b",
+  "revision": "unknown",
+  "commit_time": 1798339732,
+  "app": "scheduler-grey-havens-build-result-transfer-speed",
+  "started": "2026-12-27T02:49:33Z",
+  "finished": "2026-12-27T03:01:01Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

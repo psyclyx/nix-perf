@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-005554-cache-large-package-upload-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "8d8411beead4a845f2843cf73884d159574806783d44353651e1db477c1fd9dd",
+  "revision": "unknown",
+  "commit_time": 1798332910,
+  "app": "cache-gradient-file-large-package-upload-download-benchmark",
+  "started": "2026-12-27T00:55:54Z",
+  "finished": "2026-12-27T01:03:28Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

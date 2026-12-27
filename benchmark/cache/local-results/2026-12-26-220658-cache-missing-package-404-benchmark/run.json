@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-220658-cache-missing-package-404-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "d915e4b66d2d658b9eca9356fe97bd722143f754b9813e2cd070440ea3224424",
+  "revision": "unknown",
+  "commit_time": 1798322680,
+  "app": "cache-attic-missing-package-404-benchmark",
+  "started": "2026-12-26T22:06:58Z",
+  "finished": "2026-12-26T22:16:50Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

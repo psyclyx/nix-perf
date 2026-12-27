@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-063655-cache-storage-per-package-rebuild",
+  "source": "local",
+  "size": "single",
+  "random_value": "9d3088cdf67dacdad77907256fdb5cabad981a88ee037effe86882705e767ea4",
+  "revision": "unknown",
+  "commit_time": 1798346230,
+  "app": "cache-all-rebuild-cache-growth-benchmark",
+  "started": "2026-12-27T06:36:55Z",
+  "finished": "2026-12-27T07:09:00Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

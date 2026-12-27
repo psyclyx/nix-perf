@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-010422-scheduler-build-result-transfer-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "4b923624ac5b8e516ab66bf3aef2cae5c1b375c0c34268e24614934ff889fede",
+  "revision": "unknown",
+  "commit_time": 1798333401,
+  "app": "scheduler-all-build-result-transfer-speed",
+  "started": "2026-12-27T01:04:22Z",
+  "finished": "2026-12-27T01:29:11Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

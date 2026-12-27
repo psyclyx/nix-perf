@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-055449-scheduler-unchanged-package-check-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "17ebce6593a814288058adcabd8e7437d14eab9287b7c67e0b30bd3fbc21ce4d",
+  "revision": "unknown",
+  "commit_time": 1798346230,
+  "app": "scheduler-gradient-unchanged-package-check-speed",
+  "started": "2026-12-27T05:54:49Z",
+  "finished": "2026-12-27T06:05:56Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

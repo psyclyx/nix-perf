@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-4", "machine_set": 0, "metrics": {"ms_per_missing_package": 0.6398109018104151, "ms_per_missing_package_empty_web_server": 0.5971537715988233}, "position": 0, "repetition": 0, "tool": "harmonia"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-4", "machine_set": 0, "metrics": {"ms_per_missing_package": 0.654022804601118, "ms_per_missing_package_empty_web_server": 0.596486399602145}, "position": 1, "repetition": 0, "tool": "harmonia-duplicate"}

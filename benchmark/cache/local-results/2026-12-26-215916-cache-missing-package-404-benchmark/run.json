@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-215916-cache-missing-package-404-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "a73255d558c8e5fc64ef553af435ea1ddc209e5add42c5e27f641e587cea9fcd",
+  "revision": "unknown",
+  "commit_time": 1798322257,
+  "app": "cache-harmonia-missing-package-404-benchmark",
+  "started": "2026-12-26T21:59:16Z",
+  "finished": "2026-12-26T22:05:02Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

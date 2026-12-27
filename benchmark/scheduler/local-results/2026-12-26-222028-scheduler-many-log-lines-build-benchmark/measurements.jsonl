@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-16", "machine_set": 0, "metrics": {"microseconds_per_log_line": 11.844693103121244, "server_cpu_microseconds_per_log_line": 17.7625}, "position": 0, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-16", "machine_set": 0, "metrics": {"microseconds_per_log_line": 11.6501876780967, "server_cpu_microseconds_per_log_line": 17.45625}, "position": 1, "repetition": 0, "tool": "nix-duplicate"}

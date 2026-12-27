@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-044923-scheduler-unchanged-package-check-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "f144d6a06b0798eeb83273b1f08d1267955f99d32e3e65e3ca9532d8fe214004",
+  "revision": "unknown",
+  "commit_time": 1798346230,
+  "app": "scheduler-nix-unchanged-package-check-speed",
+  "started": "2026-12-27T04:49:23Z",
+  "finished": "2026-12-27T05:37:47Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

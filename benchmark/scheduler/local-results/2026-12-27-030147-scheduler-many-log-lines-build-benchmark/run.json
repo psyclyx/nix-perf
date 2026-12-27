@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-030147-scheduler-many-log-lines-build-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "bd3641e6d32ae105b261049a7d1580f19cc5f9d7d2c8868c449e4eb517f09758",
+  "revision": "unknown",
+  "commit_time": 1798340436,
+  "app": "scheduler-grey-havens-many-log-lines-build-benchmark",
+  "started": "2026-12-27T03:01:47Z",
+  "finished": "2026-12-27T03:10:17Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

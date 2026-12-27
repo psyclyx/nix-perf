@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-070936-evaluator-flake-evaluation-memory",
+  "source": "local",
+  "size": "single",
+  "random_value": "f70cf6789433aab57b18e3934ad8f070b604231d80bc31f6af0b17aeb9cd1b3b",
+  "revision": "unknown",
+  "commit_time": 1798346230,
+  "app": "evaluator-all-flake-evaluation-memory",
+  "started": "2026-12-27T07:09:36Z",
+  "finished": "2026-12-27T07:29:59Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

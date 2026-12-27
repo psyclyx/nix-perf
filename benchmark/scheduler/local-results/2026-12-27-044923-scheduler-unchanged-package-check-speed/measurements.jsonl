@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-8", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.09656342558769716}, "position": 0, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-8", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.10874099046405819}, "position": 1, "repetition": 0, "tool": "nix-duplicate"}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-222028-scheduler-many-log-lines-build-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "d0aa2e5c36934f05e96c73a4330bf80fe6bce580dad144fd7f91a7e23355d586",
+  "revision": "unknown",
+  "commit_time": 1798323383,
+  "app": "scheduler-nix-many-log-lines-build-benchmark",
+  "started": "2026-12-26T22:20:28Z",
+  "finished": "2026-12-26T22:26:23Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

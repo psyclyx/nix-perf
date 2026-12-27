@@ -1,0 +1,2 @@
+{"failure": "measure: AssertionError: The whole-graph build of flake25 ended with exit status 134.", "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-12", "machine_set": 0, "metrics": {}, "position": 0, "repetition": 0, "tool": "grey-havens-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-12", "machine_set": 0, "metrics": {"milliseconds_per_build": 5.330434778594216, "milliseconds_per_build_including_evaluation": 11.322642276580234}, "position": 1, "repetition": 0, "tool": "grey-havens"}

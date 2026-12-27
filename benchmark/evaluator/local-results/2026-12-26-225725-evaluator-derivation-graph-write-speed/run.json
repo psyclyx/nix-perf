@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-225725-evaluator-derivation-graph-write-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "b892501b04486b2238e624bfa5c184496ece5b40dc7a44a281e73eb30dcc17e6",
+  "revision": "unknown",
+  "commit_time": 1798325594,
+  "app": "evaluator-all-derivation-graph-write-speed",
+  "started": "2026-12-26T22:57:25Z",
+  "finished": "2026-12-26T23:24:22Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

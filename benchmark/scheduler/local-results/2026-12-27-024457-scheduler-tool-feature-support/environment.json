@@ -1,0 +1,44 @@
+{
+  "0": {
+    "architecture": "x86_64",
+    "cpu_frequency_governor": "performance",
+    "cpu_model": "AMD EPYC 7702P 64-Core Processor",
+    "cpu_threads": 128,
+    "kernel": "6.18.65",
+    "load_average_at_start": 15.67,
+    "machine_type": "Super Server",
+    "memory_gib": 504,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "grey-havens": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/pypq7nhzcq8p31bkyf6kpl02lpgh29ja-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/75qlwbnraaqbzqwvvkfywjalznd1g7gk-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/2p5gqdkbik5sjxw9lwhxk15wksvh8dhf-nixos-system-server-test"
+        }
+      },
+      "grey-havens-duplicate": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/pypq7nhzcq8p31bkyf6kpl02lpgh29ja-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/75qlwbnraaqbzqwvvkfywjalznd1g7gk-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/2p5gqdkbik5sjxw9lwhxk15wksvh8dhf-nixos-system-server-test"
+        }
+      }
+    }
+  }
+}

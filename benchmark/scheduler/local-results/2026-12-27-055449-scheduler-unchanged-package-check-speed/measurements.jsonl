@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 1.0223810948534973}, "position": 0, "repetition": 0, "tool": "gradient-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 1.0104596599315603}, "position": 1, "repetition": 0, "tool": "gradient"}

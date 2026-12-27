@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.9255270184431639}, "position": 0, "repetition": 0, "tool": "hydra"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.8690200184161464}, "position": 1, "repetition": 0, "tool": "hydra-duplicate"}

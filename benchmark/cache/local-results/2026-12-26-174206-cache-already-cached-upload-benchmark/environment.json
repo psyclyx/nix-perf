@@ -1,0 +1,114 @@
+{
+  "0": {
+    "architecture": "x86_64",
+    "cpu_frequency_governor": "performance",
+    "cpu_model": "AMD EPYC 7702P 64-Core Processor",
+    "cpu_threads": 128,
+    "kernel": "6.18.65",
+    "load_average_at_start": 21.98,
+    "machine_type": "Super Server",
+    "memory_gib": 504,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "attic": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qc6w2j7s660qzr8irdvdhbl4c5qwdwg7-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/lnqjapwnn001nn1k9fpffa021xnwmhr8-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "attic-duplicate": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/qc6w2j7s660qzr8irdvdhbl4c5qwdwg7-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/lnqjapwnn001nn1k9fpffa021xnwmhr8-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "gradient-file": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/8av51xh1kci5zlq6d8lr60zid51f3092-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/xz77qc9v4dinw3x9lh4qfn1s5svwrf75-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "gradient-s3": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/8av51xh1kci5zlq6d8lr60zid51f3092-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/yas0rq09z6mmw7fc0mavam1l3ciklz7s-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "harmonia": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/hf0xhlhs0q05xx7cgw8rda7q63z986i2-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/g3fcbs4lalcyn35rj6kc7hm379f0ggn9-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "niks3": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/1q14766h3fhzcl5p4yiwpr0g6ay9kbpj-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/bp1ahk244vlfdh7sr5c8pkgq2whfk4nx-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      },
+      "nix-s3-direct": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/zpi7m3vbys9w6x3cxl63d9qcahz4kq0b-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/vxm8hclqcg4ydagv95n7xskm2s4b0jzi-nixos-system-server-test"
+        },
+        "storage": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/aba6cs1hillqvsnj7ndm24bxn3s4xc3d-nixos-system-storage-test"
+        }
+      }
+    }
+  }
+}

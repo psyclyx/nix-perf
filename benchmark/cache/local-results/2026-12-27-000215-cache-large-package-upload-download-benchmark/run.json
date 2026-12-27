@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-000215-cache-large-package-upload-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3b9d24472a7f370bc922fd2e7a2fa2e729529c662c48fbdfc7dcff58c69f373b",
+  "revision": "unknown",
+  "commit_time": 1798329646,
+  "app": "cache-all-large-package-upload-download-benchmark",
+  "started": "2026-12-27T00:02:15Z",
+  "finished": "2026-12-27T00:25:36Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

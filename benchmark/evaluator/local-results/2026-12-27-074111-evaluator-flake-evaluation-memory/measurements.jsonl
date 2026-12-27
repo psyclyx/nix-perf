@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-16", "machine_set": 0, "metrics": {"max_mem_increase_kib_per_extra_derivation": 95.58826666666667, "peak_eval_memory_increase_mib": 5043.0390625}, "position": 0, "repetition": 0, "tool": "gradient"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-16", "machine_set": 0, "metrics": {"max_mem_increase_kib_per_extra_derivation": 97.09173333333334, "peak_eval_memory_increase_mib": 5118.32421875}, "position": 1, "repetition": 0, "tool": "gradient-duplicate"}

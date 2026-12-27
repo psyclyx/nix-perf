@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-26-223809-evaluator-shared-dependency-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "c89a83b0ba088e739465363248328dd03827a48f01c5287981d80e1fa7db9440",
+  "revision": "unknown",
+  "commit_time": 1798324478,
+  "app": "evaluator-nix-eval-jobs-shared-dependency-evaluation-speed",
+  "started": "2026-12-26T22:38:09Z",
+  "finished": "2026-12-26T22:53:06Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-003803-evaluator-git-repo-copy-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "f9f86637653f7e273e486b1692156eb995ceb7b20d9ba9d5495fc2f723502c0d",
+  "revision": "unknown",
+  "commit_time": 1798331822,
+  "app": "evaluator-all-git-repo-copy-speed",
+  "started": "2026-12-27T00:38:03Z",
+  "finished": "2026-12-27T00:48:53Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
