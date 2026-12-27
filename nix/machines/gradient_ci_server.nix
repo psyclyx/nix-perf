@@ -26,6 +26,7 @@ in
       pkgs.openssl
       pkgs.nix
     ];
+    unitConfig.ConditionPathExists = "!${secretsDir}";
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;

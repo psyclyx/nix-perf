@@ -18,6 +18,7 @@ Tools with a worker option get one worker for each CPU core. They all write .drv
 - `ifd-import-speed`: one package that imports 500 files from other builds, 50 of them one after another
 - `shared-dependency-evaluation-speed`: 20,000 jobs that share 20,000 dependencies, and 20,000 jobs with one dependency of their own each. The difference shows how much work parallel workers repeat.
 - `git-repo-copy-speed`: a flake in a Git repository with 50,000 files, compared to the same flake in a repository with 2 files. It shows how fast a tool copies a repository into the Nix store.
+- `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 

@@ -142,6 +142,15 @@ def restrict_vm_to_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
             os.sched_setaffinity(thread, cpu_threads)
 
 
+def restart_vm_on_same_cpu_threads(machine: Any) -> None:
+    cpu_threads = sorted(os.sched_getaffinity(get_qemu_thread_ids(machine)[0]))
+    machine.succeed("sync")
+    machine.shutdown()
+    machine.start()
+    restrict_vm_to_cpu_threads(machine, cpu_threads)
+    machine.wait_for_unit("multi-user.target", timeout=dt.timedelta(minutes=5))
+
+
 def check_thread_cpu_affinity(cpu_threads: dict[str, list[int]]) -> None:
     for machine in machines_qemu:
         for thread in get_qemu_thread_ids(machine) if machine.name in cpu_threads else []:

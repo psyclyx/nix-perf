@@ -159,6 +159,34 @@ let
         echo ${lib.escapeShellArg (builtins.toJSON jobCountsByRepo)} > $out/repository_job_counts.json
       '';
 
+    writeMemoryTestJobFlakeRepo =
+      {
+        pkgs,
+        jobCounts,
+        layerCount,
+        dependenciesPerJob,
+        variablesPerJob,
+      }:
+      assert lib.all (count: lib.mod count layerCount == 0 && count / layerCount >= dependenciesPerJob) (
+        lib.attrValues jobCounts
+      );
+      pkgs.runCommand "memory-test-job-flake" { } ''
+        mkdir $out
+        cp ${./memory_test_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              inherit
+                jobCounts
+                layerCount
+                dependenciesPerJob
+                variablesPerJob
+                ;
+            }
+          )
+        } > $out/job_counts.json
+      '';
+
     writeModuleOptionCountsJobFlakeRepo =
       {
         pkgs,
