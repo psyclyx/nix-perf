@@ -16,6 +16,7 @@ from typing import Any
 from urllib.request import urlopen
 
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 
 from agent.benchmark_definition import BenchmarkTest
 from agent.result_folders import LoadedRun, RunDescription, combine_run_results, load_run_folder
@@ -233,6 +234,14 @@ def temporary_machines(
             ec2.delete_key_pair(KeyName=run_name)
             if group is not None:
                 ec2.delete_security_group(GroupId=group)
+        except (BotoCoreError, ClientError) as error:
+            print(
+                f"warning: The cleanup after the run failed: {error}\n"
+                f"Every machine stops at its own shutdown timer. Check in the AWS console that nothing with the name "
+                f"{run_name} is left.",
+                file=sys.stderr,
+                flush=True,
+            )
         except BaseException:
             print(f"error: Check in the AWS console that nothing with the name {run_name} is left.", file=sys.stderr)
             raise
@@ -282,6 +291,27 @@ async def wait_for_benchmark_end(machine: SshMachine) -> None:
         await asyncio.sleep(SECONDS_BETWEEN_CHECKS)
 
 
+async def shut_down_soon(machine: SshMachine, machine_set: int) -> None:
+    """Stop the machine from inside once its results are copied. The instance terminates itself on shutdown, so no AWS
+    credentials are needed; they can have expired during a long run."""
+    try:
+        await machine.run("shutdown -h +1")
+    except RuntimeError as error:
+        print(f"warning: Machine set {machine_set + 1} could not schedule its own shutdown: {error}", file=sys.stderr, flush=True)
+
+
+def terminate_quietly(ec2: Any, machine: SshMachine) -> None:
+    """Terminate the machine, but never lose the results over it: the machine also stops at its own shutdown timer."""
+    try:
+        ec2.terminate_instances(InstanceIds=[machine.instance_id])
+    except (BotoCoreError, ClientError) as error:
+        print(
+            f"warning: Could not terminate {machine.instance_id}: {error}\nIt stops at its own shutdown timer.",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
 async def run_machine_set_on_aws(
     machine: SshMachine,
     machine_set: int,
@@ -317,10 +347,11 @@ async def run_machine_set_on_aws(
     await wait_for_benchmark_end(machine)
     try:
         await machine.copy_folder_from(results, target)
-        run = load_run_folder(target)
     except (RuntimeError, OSError) as error:
         log = await machine.run("journalctl --unit=nix-perf --lines=40 --output=cat")
         raise RuntimeError(f"Machine set {machine_set + 1} has no results. Its last messages were:\n{log}") from error
+    await shut_down_soon(machine, machine_set)
+    run = load_run_folder(target)
     if not run.environment.get(str(machine_set), {}).get("separate_cpu_cores"):
         raise RuntimeError(f"Machine set {machine_set + 1} has no complete results with separate CPU cores.")
     measured = run.description
@@ -342,7 +373,7 @@ async def run_machine_sets(
             print(f"error: Machine set {number + 1} is incomplete: {error}", file=sys.stderr, flush=True)
             return None
         finally:
-            ec2.terminate_instances(InstanceIds=[machine.instance_id])
+            terminate_quietly(ec2, machine)
 
     results = await asyncio.gather(*(measure_machine_set(*item) for item in enumerate(machines)))
     runs = [run for run in results if run is not None]
